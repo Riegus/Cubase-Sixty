@@ -49,6 +49,7 @@
 #include <fstream>
 #include "Uc1Bridge.h"
 #include "ScriptLog.h"
+#include "CrashLog.h"
 namespace cs { int stopSslCore(); bool cubaseRunning(); }
 
 using namespace cs;
@@ -2057,6 +2058,7 @@ int main(int argc, char** argv)
 {
     cs::redirectTempToLogs(argc > 0 ? argv[0] : nullptr);
     cs::bridgeLogInit(argc > 0 ? argv[0] : nullptr);
+    cs::crashLogInit(cs::logDir(argc > 0 ? argv[0] : nullptr), L"bridge");
     cs::favourites::init(argc > 0 ? argv[0] : nullptr);
     cs::settings::init(argc > 0 ? argv[0] : nullptr);
     cs::stopSslCore();   // SSL360Core.exe takes the devices and the SSL plug-ins (SslCoreGuard.cpp)
@@ -2070,6 +2072,7 @@ int main(int argc, char** argv)
         else if (std::string(argv[i]) == "--loopmidi") cs::midiPortsPreferLoopMidi(true);
     std::signal(SIGINT, onSignal);
     std::signal(SIGTERM, onSignal);
+    cs::stopOnConsoleEvents([] { g_run = false; });
 
     // Every surface's ports are made whether or not the surface is connected: Cubase sees MIDI ports only when it
     // starts, and a script loads only when its ports are there. The surfaces themselves come and go (uf8Poll,
@@ -2250,5 +2253,11 @@ int main(int argc, char** argv)
     cs::settingsServer::stop();
     cs::uf1Stop();
     cs::uc1Stop();
-    return 0;
+    // Ended here, without C++'s clean-up at exit (15.12.2026: a crash as Windows shut down). That clean-up takes the
+    // globals apart (caches, mutexes, MIDI ports, USB devices) while threads the bridge does not wait for still use
+    // them: Cubase's MIDI arriving on the driver's threads (Cubase is closing too, and sends a lot), the UF1's value
+    // line, short delayed sends. Ending the process stops those threads first; Windows closes the ports and devices.
+    std::printf("Bridge stopped.\n");
+    cs::bridgeLogFinish();
+    std::_Exit(0);
 }

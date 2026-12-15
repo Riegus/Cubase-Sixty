@@ -2345,7 +2345,7 @@ void uf1Poll()
     if (g_open) {
         if (!g_dev.needsReopen()) return;
         std::fprintf(stderr, "The UF1 stopped answering or was unplugged (%s); looking for it again.\n", g_dev.lastError().c_str());
-        g_open = false;
+        { std::lock_guard<std::mutex> lk(g_lineMx); g_open = false; }   // (as in uf1Stop)
         g_dev.close();
         g_missingSaid = true;
         g_nextTry = nowMs() + 1000;
@@ -2362,8 +2362,10 @@ void uf1Stop()
     if (!g_open) return;
     uf1NoProject("Off");   // blank, as with no project, before letting go
     std::this_thread::sleep_for(std::chrono::milliseconds(800));   // (the fader to 0 dB)
+    // Marked closed before it closes (15.12.2026): the value line's thread (revertLoop) and Cubase's MIDI look at
+    // g_open and would otherwise still send to a device being taken apart.
+    { std::lock_guard<std::mutex> lk(g_lineMx); g_open = false; }
     g_dev.close();
-    g_open = false;
 }
 
 void uf1NoProjectNow() { if (g_open) uf1NoProject(); }

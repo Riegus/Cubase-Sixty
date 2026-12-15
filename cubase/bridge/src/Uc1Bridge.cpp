@@ -1296,8 +1296,8 @@ void uc1Stop()
     if (!g_open) return;
     uc1NoProject("Bridge off");   // blank, as with no project, before letting go (the name shows 12 characters)
     std::this_thread::sleep_for(std::chrono::milliseconds(400));
+    g_open = false;   // before it closes: what still looks at g_open no longer sends to it (15.12.2026)
     g_dev.close();
-    g_open = false;
 }
 
 void uc1SetTrace(bool on) { g_trace = on; }

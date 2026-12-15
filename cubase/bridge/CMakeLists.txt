@@ -69,6 +69,8 @@ add_executable(cubase_sixty_bridge
     src/Uf1Meter.h
     src/Uc1Bridge.cpp
     src/ScriptLog.cpp
+    src/CrashLog.cpp
+    src/CrashLog.h
     src/StopEvent.cpp
     src/SettingsServer.cpp
     src/CubaseSetup.cpp
@@ -113,7 +115,7 @@ file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/gen/SettingsPage.inc" "${_cs_inc}")
 target_include_directories(cubase_sixty_bridge PRIVATE src ${EXT_SRC} "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_link_libraries(cubase_sixty_bridge PRIVATE cs_libusb rtmidi)
 if(WIN32)
-    target_link_libraries(cubase_sixty_bridge PRIVATE ws2_32)   # the SSL 360 Core stand-in (sockets)
+    target_link_libraries(cubase_sixty_bridge PRIVATE ws2_32 dbghelp)   # the SSL 360 Core stand-in (sockets); crash dumps
 endif()
 if(MSVC)
     target_compile_options(cubase_sixty_bridge PRIVATE /utf-8 /permissive-)
@@ -125,11 +127,11 @@ endif()
 
 # The tray app (Windows): runs the bridge in the background, restarts it if it stops, tray icon with status.
 if(WIN32)
-    add_executable(cubase_sixty_tray WIN32 src/tray/TrayApp.cpp src/tray/TrayApp.rc src/CubaseSetup.cpp)
+    add_executable(cubase_sixty_tray WIN32 src/tray/TrayApp.cpp src/tray/TrayApp.rc src/CubaseSetup.cpp src/CrashLog.cpp)
     target_include_directories(cubase_sixty_tray PRIVATE src)
     set_target_properties(cubase_sixty_tray PROPERTIES OUTPUT_NAME "CubaseSixty")
     target_compile_definitions(cubase_sixty_tray PRIVATE UNICODE _UNICODE NOMINMAX)
-    target_link_libraries(cubase_sixty_tray PRIVATE shell32 user32 gdi32 advapi32 ole32 winmm)
+    target_link_libraries(cubase_sixty_tray PRIVATE shell32 user32 gdi32 advapi32 ole32 winmm dbghelp)
     if(MSVC)
         target_compile_options(cubase_sixty_tray PRIVATE /utf-8 /permissive-)
     endif()
