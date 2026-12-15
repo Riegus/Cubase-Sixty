@@ -48,6 +48,7 @@
 #include <vector>
 
 #include "CubaseSetup.h"
+#include "CrashLog.h"
 
 namespace fs = std::filesystem;
 
@@ -443,6 +444,7 @@ void stopBridge()
     // the hard way only if it has not gone within 5 s.
     if (HANDLE ev = OpenEventW(EVENT_MODIFY_STATE, FALSE, L"Local\\CubaseSixtyBridgeStop")) { SetEvent(ev); CloseHandle(ev); }
     if (WaitForSingleObject(g_bridge.hProcess, 5000) != WAIT_OBJECT_0) {
+        trayLog(L"the bridge had not stopped after 5 s: ended");
         TerminateProcess(g_bridge.hProcess, 0);
         WaitForSingleObject(g_bridge.hProcess, 5000);
     }
@@ -749,6 +751,7 @@ LRESULT CALLBACK wndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         if (wp) {
             trayLog(L"the session ends: stopping the bridge");
             stopBridge();
+            trayLog(L"the session ends: the bridge has stopped");
         } else {
             trayLog(L"the shutdown was cancelled: carrying on");
             g_quitting = false;
@@ -957,6 +960,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int)
     GetModuleFileNameW(nullptr, self, MAX_PATH);
     g_exeDir = fs::path(self).parent_path();
     g_logsDir = logsDirFor(g_exeDir);
+    cs::crashLogInit(g_logsDir, L"tray");
     // --quit (the installer, before replacing or removing files): asks the running copy to quit, as its menu's Quit
     // does (the bridge stops and blanks the surfaces), and waits until it has (10 s at most).
     if (cmdLine && wcsstr(cmdLine, L"--quit")) {

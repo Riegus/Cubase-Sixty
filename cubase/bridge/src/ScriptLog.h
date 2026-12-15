@@ -12,6 +12,8 @@ bool scriptLogSysex(const unsigned char* msg, size_t len);
 // Copies everything the bridge prints (its window, including --trace output) into cubase\logs\bridge.log as well,
 // with a timestamp per line; the previous one becomes bridge.previous.log. Call first thing in main().
 void bridgeLogInit(const char* argv0);
+// Leaving: the last lines written to bridge.log (and scripts.log closed) before the process ends. Waits up to 1 s.
+void bridgeLogFinish();
 // Rea-Sixty's code writes its own logs (rea_sixty.log: the SSL 360 Core stand-in's start, the plug-ins that
 // connect and what they announce) to the temp folder; this points the temp folder of the bridge process at
 // cubase\logs, so they land next to the others. Call before anything starts.

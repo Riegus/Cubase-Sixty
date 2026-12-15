@@ -17,10 +17,27 @@ void stopEventInit()
     if (g_stop) ResetEvent(g_stop);
 }
 bool stopRequested() { return g_stop && WaitForSingleObject(g_stop, 0) == WAIT_OBJECT_0; }
+
+namespace { void (*g_onConsole)() = nullptr; }
+// (Windows does not send the logoff / shutdown events to a program that has windows of its own; the tray app's
+// stop event covers that case.)
+static BOOL WINAPI onConsoleEvent(DWORD type)
+{
+    if (g_onConsole) g_onConsole();
+    if (type == CTRL_C_EVENT || type == CTRL_BREAK_EVENT) return TRUE;
+    Sleep(4500);   // the main loop ends the process meanwhile
+    return TRUE;
+}
+void stopOnConsoleEvents(void (*stop)())
+{
+    g_onConsole = stop;
+    SetConsoleCtrlHandler(onConsoleEvent, TRUE);
+}
 }
 #else
 namespace cs {
 void stopEventInit() {}
 bool stopRequested() { return false; }
+void stopOnConsoleEvents(void (*)()) {}
 }
 #endif
