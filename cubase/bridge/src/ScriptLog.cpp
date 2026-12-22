@@ -2,6 +2,7 @@
 #include "Settings.h"
 
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
@@ -16,6 +17,7 @@
 #define CS_DUP2 _dup2
 #define CS_READ _read
 #define CS_WRITE _write
+#define CS_CLOSE _close
 #else
 #include <unistd.h>
 #define CS_PIPE(fds) pipe(fds)
@@ -23,6 +25,7 @@
 #define CS_DUP2 dup2
 #define CS_READ read
 #define CS_WRITE write
+#define CS_CLOSE close
 #endif
 
 namespace cs {
@@ -32,6 +35,11 @@ FILE* g_file = nullptr;
 std::string g_path;
 long g_bytes = 0;
 constexpr long kMaxBytes = 20L * 1024 * 1024;   // past this the file starts again (the old part kept as .old)
+// bridge.log's copier: the pipe's write end, and whether the thread has written everything and stopped.
+int g_pipeWrite = -1;
+std::mutex g_copyMx;
+std::condition_variable g_copyCv;
+bool g_copyDone = false;
 
 std::string stamp()
 {
@@ -97,6 +105,7 @@ void bridgeLogInit(const char* argv0)
     CS_DUP2(fds[1], 2);
     std::setvbuf(stdout, nullptr, _IONBF, 0);   // a pipe would otherwise hold lines back
     std::setvbuf(stderr, nullptr, _IONBF, 0);
+    g_pipeWrite = fds[1];
     std::thread([f, window, rd = fds[0], path]() mutable {
         char buf[4096];
         bool lineStart = true;
@@ -122,8 +131,28 @@ void bridgeLogInit(const char* argv0)
                 if (!f) break;
             }
         }
+        if (f) std::fclose(f);
+        std::lock_guard<std::mutex> lk(g_copyMx);
+        g_copyDone = true;
+        g_copyCv.notify_all();
     }).detach();
     std::printf("Bridge log: %s\n", path.c_str());
+}
+
+void bridgeLogFinish()
+{
+    if (g_pipeWrite < 0) return;
+    std::fflush(stdout);
+    std::fflush(stderr);
+    // Every write end closed: the copier reads to the end, writes the last lines and stops.
+    CS_CLOSE(1);
+    CS_CLOSE(2);
+    CS_CLOSE(g_pipeWrite);
+    g_pipeWrite = -1;
+    std::unique_lock<std::mutex> lk(g_copyMx);
+    g_copyCv.wait_for(lk, std::chrono::seconds(1), [] { return g_copyDone; });
+    std::lock_guard<std::mutex> lk2(g_mx);   // scripts.log: closed too, nothing half written
+    if (g_file) { std::fclose(g_file); g_file = nullptr; }
 }
 
 void scriptLogInit(const char* argv0)
