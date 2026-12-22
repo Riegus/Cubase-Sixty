@@ -53,6 +53,17 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
 
 ## All surfaces
 
+- **Open (6.12.2026, installed 0.1.0, not reproduced): Cubase switched the CubaseSixty scripts off mid-session.**
+  All surfaces lit but dead both ways: a track clicked in Cubase reached nothing, UF1 keys reached the bridge
+  (bridge.log: "last activity: UF1 key") but changed nothing in Cubase. MIDI Remote Manager: the four devices listed,
+  not active. The bridge and tray app ran all along (no restart, no port lost, no "no project"). Last thing Cubase
+  sent: a track change at 15:08:57; the surfaces slept 15:01-15:08 and 15:18-15:25 (Sleep when idle, which only
+  dims them), and Geir found them dead after the 15:25 wake. Meanwhile he was editing the Chord Track (moving and
+  changing chord events), perhaps switching workspace. A Cubase restart fixed it. Not reproduced afterwards (selecting
+  the Chord Track, moving/changing chords). scripts.log was empty all session, and the Script Console was not looked
+  at before the restart. Next time, before restarting: copy the MIDI Remote Script Console (an error in red would
+  name the line) and note what was done last. To do: the bridge notices when the scripts go silent (a heartbeat from
+  the scripts) and logs it with the time, and tells the user on the UF8/UF1 displays to restart Cubase.
 - **Fixed (16.11.2026): wrong track numbers in a project with disabled tracks.** A
   disabled track has no mixer channel but keeps its track index; the MixConsole numbers by that index and the SSL
   plug-ins announce it ("Vio S 2": 22). The UF1 and UF8 counted mixer channels (13), showed that, and asked SSL's
