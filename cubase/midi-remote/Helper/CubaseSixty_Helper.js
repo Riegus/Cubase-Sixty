@@ -77,6 +77,17 @@ function sendMidi(activeDevice, bytes) {
 	}
 	midiOutput.sendMidi(activeDevice, bytes)
 }
+// Alive: SysEx 7F 04 <source> every 2 s from the idle callback, so the bridge sees when Cubase stops running this
+// script without deactivating it (6.12.2026: all four went inactive mid-session and sent no 7C 00; the surfaces were
+// dead until Cubase was restarted). bridge-midi-protocol.md, "Alive".
+var heartbeatAt = 0
+function heartbeat(activeDevice) {
+	var now = 0
+	try { now = Date.now() } catch (e) { return }
+	if (now < heartbeatAt) return
+	heartbeatAt = now + 2000
+	try { midiOutput.sendMidi(activeDevice, SYSEX_HEADER.concat([0x7F, 0x04, 0x04, 0xF7])) } catch (e) { }
+}
 function resendAll(activeDevice) {
 	var list = []
 	for (var k in resendLast) list.push(resendLast[k])
@@ -417,6 +428,7 @@ deviceDriver.mOnDeactivate = function (activeDevice) {
 	flushLog(activeDevice)
 }
 deviceDriver.mOnIdle = function (activeDevice) {
+	heartbeat(activeDevice)
 	try { scanIdle(activeDevice) } catch (e) { out('[CubaseSixty Helper] view lists: ' + e); scan.v = 0 }
 	if (numbersAgainAt && Date.now() >= numbersAgainAt) { numbersAgainAt = 0; numbersDirty = true }
 	if (numbersDirty) {   // once the names have come in (they arrive in a burst)

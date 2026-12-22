@@ -38,6 +38,7 @@
 #include "UF1Protocol.h"
 #include "Uf1Pacer.h"
 #include "ScriptLog.h"
+#include "CubaseAlive.h"
 #include "Uf1Meter.h"
 #include "Uf1MeterSsl.h"
 #include "Uf1SoftKeys.h"
@@ -2123,6 +2124,7 @@ void onMidiIn(std::vector<unsigned char>& msg)
 {
     const auto& m = msg;
     traceMidi("in", m);
+    if (alive::sysex(2, m.data(), m.size())) return;   // the script is alive (CubaseAlive.h); not cached
     {
         // Remember the latest of each kind: SysEx by command (name, colour, level, value lines, bars, time),
         // notes / aftertouch by note number (LED states).
@@ -2369,6 +2371,28 @@ void uf1Stop()
 }
 
 void uf1NoProjectNow() { if (g_open) uf1NoProject(); }
+// Cubase stopped running the scripts (CubaseAlive.h): the name cell says "Restart", the value line "Cubase". Drawn
+// straight to the display, not through the cache, so the track's name and line come back as they were.
+void uf1CubaseLost(bool lost)
+{
+    static std::string homeBefore;
+    static bool shown = false;
+    if (lost) {
+        if (!g_open) return;
+        { std::lock_guard<std::mutex> lk(g_lineMx); if (!shown) homeBefore = g_homeText; }
+        shown = true;
+        screenText(::uf1::scr::kTrackName, "Restart");
+        valueHome("Cubase");
+        return;
+    }
+    if (!shown) return;
+    shown = false;
+    if (!g_open || g_noProject) return;   // the no-project texts are showing by then
+    std::string name;
+    { std::lock_guard<std::mutex> lk(g_cellMx); name = g_trackName; }
+    screenText(::uf1::scr::kTrackName, fitName(name, 8));
+    valueHome(homeBefore);
+}
 void uf1IdleText(int kind)
 {
     if (g_open && kind == 0 && !g_noProject) { blankIdleName(); return; }   // a project is open

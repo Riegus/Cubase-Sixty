@@ -76,6 +76,7 @@ add_executable(cubase_sixty_bridge
     src/CubaseSetup.cpp
     src/Names.cpp
     src/Sleep.cpp
+    src/CubaseAlive.cpp
     src/Sleep.h
     src/Names.h
     src/SettingsServer.h

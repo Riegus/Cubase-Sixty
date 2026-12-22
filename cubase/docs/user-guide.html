@@ -1038,6 +1038,10 @@ starting the other).</p>
 <td>Restart Cubase; a reload does not always set the scripts up fully.</td>
 </tr>
 <tr>
+<td>The surfaces say "Restart Cubase" (and the tray app shows "Cubase stopped answering the controllers")</td>
+<td>Cubase has stopped running Cubase-Sixty's scripts: in <em>Studio &gt; MIDI Remote Manager</em> the four CubaseSixty devices are listed but not active, and nothing passes either way. Save the project and restart Cubase (Cubase-Sixty can keep running). If you can, first copy what the MIDI Remote Script Console shows, and note what you did just before: it helps find the cause. (A long export or a dialog that keeps Cubase busy for more than 20 s can show it too; then it goes away by itself.)</td>
+</tr>
+<tr>
 <td>The selected track jumps to another a few seconds after a project opens</td>
 <td>Another controller's MIDI Remote script does it (seen with a keyboard's scripts). Switch that controller's scripts off in <em>Studio &gt; MIDI Remote Manager</em> to check.</td>
 </tr>

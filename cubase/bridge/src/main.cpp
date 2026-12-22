@@ -32,6 +32,7 @@
 #include "Names.h"
 #include "Brightness.h"
 #include "Sleep.h"
+#include "CubaseAlive.h"
 
 #include "Mapping.h"
 #include "SslCoreImpersonator.h"
@@ -1352,12 +1353,35 @@ void uf8NoProject()
 }
 // What the strips say while no project is open (strips 1-3, straight to the displays, not through the cache, so the
 // names come back when a project opens): 1 = "No Project" (Cubase shows the Hub), 2 = "Waiting for Cubase" (Cubase
-// is not running), 3 = "Bridge off" (the bridge is leaving).
+// is not running), 3 = "Bridge off" (the bridge is leaving), 4 = "Restart Cubase" (Cubase stopped running the
+// scripts: cs::alive; uf8CubaseLost).
 void uf8IdleText(int kind)
 {
-    static const char* const t[4][3] = {{"", "", ""}, {"No", "Project", ""}, {"Waiting", "for", "Cubase"}, {"Bridge", "off", ""}};
-    if (kind < 0 || kind > 3) return;
+    static const char* const t[5][3] = {{"", "", ""}, {"No", "Project", ""}, {"Waiting", "for", "Cubase"}, {"Bridge", "off", ""},
+                                        {"Restart", "Cubase", ""}};
+    if (kind < 0 || kind > 4) return;
     for (int s = 0; s < 3; ++s) g_dev.send(uf8::buildStripTextUpper(uint8_t(s), t[kind][s]));
+}
+// Cubase stopped running the scripts (cs::alive, 6.12.2026): strips 1-3 say "Restart Cubase" in place of the names.
+// Back (the scripts answer again): the names as Cubase last sent them, unless the no-project texts show by then.
+void onMidiIn(std::vector<unsigned char>& msg);
+void uf8CubaseLost(bool lost)
+{
+    if (!g_uf8Running) return;
+    if (lost) { uf8IdleText(4); return; }
+    if (g_noProject) return;
+    std::vector<unsigned char> names[3];
+    {
+        std::lock_guard<std::mutex> lk(g_uf8CacheMx);
+        for (int s = 0; s < 3; ++s) {
+            auto it = g_uf8Cache.find(0x10000 + (0x01 << 8) + s);
+            if (it != g_uf8Cache.end()) names[s] = it->second;
+        }
+    }
+    for (int s = 0; s < 3; ++s) {
+        if (!names[s].empty() && !g_dead[s]) onMidiIn(names[s]);
+        else g_dev.send(uf8::buildStripTextUpper(uint8_t(s), ""));
+    }
 }
 // A project is open again: the bridge's own keys as they were.
 // Cubase does not send again what has not changed when the project opens (the level, pan, LEDs): what was shown
@@ -1423,6 +1447,7 @@ void onMidiIn(std::vector<unsigned char>& msg)
 {
     const auto& m = msg;
     if (m.empty()) return;
+    if (cs::alive::sysex(1, m.data(), m.size())) return;   // the script is alive (CubaseAlive.h)
     if (cs::scriptLogSysex(m.data(), m.size())) return;
     if (const int ds = stripOfMsg(m); ds >= 0 && g_dead[ds]) return;   // ARMED: a strip without a track
     // The script's driver: 7C 00 = deactivated (Cubase closed the project and shows the Hub), 7C 01 = active again.
@@ -2083,6 +2108,7 @@ int main(int argc, char** argv)
     if (!uf8Ports) std::fprintf(stderr, "UF8: could not open the MIDI ports \"%s\" / \"%s\".\n", kPortToCubase, kPortFromCubase);
     // The helper's ports: its channel names go straight on to the UF8 script.
     g_helperOpen = g_helperOut.open(kHelperTo) && g_helperIn.open(kHelperFrom, [](std::vector<unsigned char>& msg) {
+        if (cs::alive::sysex(4, msg.data(), msg.size())) return;
         if (cs::scriptLogSysex(msg.data(), msg.size())) return;
         if (msg.size() >= 7 && msg[0] == 0xF0 && msg[4] == 0x1D) { cs::uf1SetSoloActive(msg[5] != 0); return; }   // anything soloed
         if (msg.size() >= 10 && msg[0] == 0xF0 && msg[4] == 0x1A) {   // a channel's track number (UF8 strips)
@@ -2172,7 +2198,8 @@ int main(int argc, char** argv)
     // The Settings page (the tray app's Settings opens it).
     cs::settingsServer::start(
         [] {
-            const char* cubase = !g_cubaseSpoke ? "waiting for Cubase" : g_noProject ? "no project (the Hub)" : "project open";
+            const char* cubase = !g_cubaseSpoke ? "waiting for Cubase" : g_noProject ? "no project (the Hub)"
+                               : cs::alive::lost() ? "not answering (restart Cubase)" : "project open";
             return std::string("{\"uf8\":\"") + (g_uf8Running ? "connected" : "not connected") + "\",\"uf1\":\"" + cs::uf1State() +
                    "\",\"uc1\":\"" + cs::uc1State() + "\",\"cubase\":\"" + cubase + "\"}";
         },
@@ -2231,6 +2258,29 @@ int main(int argc, char** argv)
                     if (kind) { uf8IdleText(kind); cs::uf1IdleText(kind); cs::uc1IdleText(kind); }
                     else cs::uf1IdleText(0);   // a project open: the UF1's name not left on "No Proj." without a track
                 }
+            }
+        }
+        {   // Every second: is Cubase still running the scripts? (CubaseAlive.h) After the no-project check above, so a
+            // Cubase that quit is "no project" first and its silence is not taken for this.
+            static int n = 0;
+            if (++n % 5 == 0) {
+                const bool running = cs::cubaseRunning();
+                cs::alive::tick(running, [running](bool lost, const std::string& who, long long silentMs) {
+                    static auto since = std::chrono::steady_clock::now();
+                    // (Always logged: the tray app shows it.)
+                    if (lost) {
+                        since = std::chrono::steady_clock::now();
+                        std::printf("Cubase: the scripts stopped answering (%s, nothing for %lld s) while the project is open. "
+                                    "Restart Cubase (MIDI Remote Manager: are the CubaseSixty devices active?)\n",
+                                    who.c_str(), silentMs / 1000);
+                    } else if (running) {
+                        const long long s = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - since).count();
+                        std::printf("Cubase: the scripts answer again (%lld s after they stopped)\n", s);
+                    }
+                    uf8CubaseLost(lost);
+                    cs::uf1CubaseLost(lost);
+                    cs::uc1CubaseLost(lost);
+                });
             }
         }
         uf8Poll();

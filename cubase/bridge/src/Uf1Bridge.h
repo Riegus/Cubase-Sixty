@@ -18,6 +18,8 @@ void uf1Stop();
 // (no track selected) is blanked.
 void uf1NoProjectNow();
 void uf1IdleText(int kind);
+// Cubase stopped running the scripts (CubaseAlive.h): "Restart" / "Cubase" on the strip; false: the track back.
+void uf1CubaseLost(bool lost);
 // From the main loop: lets go of a UF1 that stopped answering or was unplugged, and picks up one that is
 // connected (tried every two seconds; the last state Cubase sent is drawn on it).
 void uf1Poll();
