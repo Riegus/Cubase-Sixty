@@ -23,6 +23,14 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
   message-only, which Windows does not tell about shutting down, so it took the bridge being ended for a crash and
   started it again (a notice could show). Its window is now a hidden top-level tool window; on Windows shutting down
   it logs "Windows is shutting down or signing out", stops the bridge and restarts or shows nothing.
+- **Fixed, being watched (22.12.2026): Cubase-Sixty crashed several times as Windows shut down (14.12.2026).** No
+  crash event in Windows' Application log; bridge.log ended before its "Stop asked for" line every time, also with
+  Cubase closed and the controllers off minutes before. The likely cause: the bridge is a console program, and
+  Windows ends a console program at shutdown at once, in the middle of its work, so C++'s clean-up at exit ran while
+  its threads were still busy. The bridge now catches the console's shutdown / logoff / close events, stops its main
+  loop and ends itself without that clean-up (PR 3). One shutdown with the fix (17.12.2026): no crash; Windows still
+  ends both programs within a second or two, before they log their last lines. Both now write `logs\crash.log` and a
+  dump on a crash, so if it comes back it shows where.
 - **Fixed (23.11.2026, confirmed at a login): a port opened at login could refuse every send.** Right after login
   (with Windows MIDI Services running) the bridge opened "UF8 to Cubase" on its 11th-13th try, then the first SysEx
   failed ("MidiOutWinMM::sendMessage: error preparing sysex header"); the error was not caught, so the bridge ended
