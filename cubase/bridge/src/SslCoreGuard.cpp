@@ -34,7 +34,7 @@ int stopSslCore()
     return 0;
 #endif
 }
-// Whether Cubase runs (an exe named Cubase.exe or Cubase<version>.exe; not CubaseSixty.exe): the surfaces say
+// Whether Cubase runs (an exe named Cubase.exe, Cubase<version>.exe or "Cubase <version>.exe"; not CubaseSixty.exe): the surfaces say
 // "No Project" while it shows the Hub and "Waiting for Cubase" while it is not running.
 bool cubaseRunning()
 {
@@ -48,6 +48,7 @@ bool cubaseRunning()
         const wchar_t* n = pe.szExeFile;
         if (_wcsnicmp(n, L"Cubase", 6) != 0) continue;
         const wchar_t* r = n + 6;
+        if (*r == L' ') ++r;   // Cubase 16 is "Cubase 16.exe" (23.12.2026; Cubase 15 was "Cubase15.exe")
         while (*r >= L'0' && *r <= L'9') ++r;
         if (_wcsicmp(r, L".exe") == 0) found = true;
     }

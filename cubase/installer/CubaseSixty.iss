@@ -146,8 +146,8 @@ end;
 
 // Cubase running (19.11.2026): installing replaces Cubase-Sixty's MIDI ports under it, and Cubase only half
 // reconnects: its scripts were switched off a few seconds after a project opened, the surfaces dead until Cubase was
-// restarted. So Cubase has to be closed first. Cubase's program is Cubase.exe or Cubase<digits>.exe (as the bridge
-// looks for it); not known (no WMI): taken as not running.
+// restarted. So Cubase has to be closed first. Cubase's program is Cubase.exe, Cubase<digits>.exe or "Cubase <digits>.exe"
+// (Cubase 16, 23.12.2026; as the bridge looks for it); not known (no WMI): taken as not running.
 function CubaseRunning(): Boolean;
 var locator, service, list, item: Variant; i, j: Integer; n, rest: String; digits: Boolean;
 begin
@@ -160,6 +160,7 @@ begin
       item := list.ItemIndex(i);
       n := Lowercase(item.Name);
       rest := Copy(n, 7, Length(n) - 10);   // between "cubase" and ".exe"
+      if (Length(rest) > 0) and (rest[1] = ' ') then Delete(rest, 1, 1);
       digits := True;
       for j := 1 to Length(rest) do
         if (rest[j] < '0') or (rest[j] > '9') then digits := False;
