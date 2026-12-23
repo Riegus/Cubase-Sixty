@@ -167,6 +167,7 @@ void paintCsType(bool force);
 void paintEq(bool force);
 long long nowMs();
 void paintSendCells(bool force = false);
+bool meterShown();
 void startIdleCycle();
 // V-pots 1-4 (sends / Quick Controls) are absolute in Cubase: the bridge keeps each one's position (0..16383,
 // from Cubase's SysEx 17), adds the turns itself and sends the new position as a 14-bit CC (17-20 + 49-52).
@@ -999,7 +1000,9 @@ void paintSoftKeys()
                                        g_meterScreen == 3 ? "PLAY" : "FINE", "PRESETS"};   // the METER view's own keys
     // FINE lit while on; PLAY lit while the loudness measurement runs.
     const bool meterKey3Lit = g_meterScreen == 3 ? g_meterPlaying.load() : g_meterFine.load();
-    const bool meter = g_view == kViewMeter;
+    // The meter screen showing, not only the view (23.12.2026: with no project in METER, the meter layout's
+    // highlight value 01 lit soft key 1's field white on the channel view).
+    const bool meter = meterShown();
     const bool plugin = plugActive() && !g_modeHeld && !g_presetsOpen && !g_noProject;
     const bool browser = g_presetsOpen && !g_modeHeld;
     for (int i = 0; i < 4; ++i) {
@@ -2216,7 +2219,7 @@ void restoreChannelView()
     paintCsType(true);
     paintSoloActive();
     paintEq(true);
-    screenText(::uf1::scr::kChSoftKey, "BYPASS");
+    screenText(::uf1::scr::kChSoftKey, g_noProject ? "" : "BYPASS");   // (no project: blank, as uf1NoProject leaves it)
     { std::lock_guard<std::mutex> lk(g_lineMx); g_barStyleShown = 0x00; }   // the bar style goes out again
     g_tcShown.clear();
     std::map<int, std::vector<unsigned char>> cache;
