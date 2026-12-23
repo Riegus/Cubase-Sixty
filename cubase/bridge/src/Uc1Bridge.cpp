@@ -559,6 +559,9 @@ void uc1NoProject(const char* label = "No Project")
         for (auto& kv : g_cache) keys.push_back(kv.first);
     }
     { std::lock_guard<std::mutex> lk(g_presetMx); setPresetsMode(false); setRoutingMode(false); setExtMode(false); }
+    // The readout lines (the channel strip's and the bus comp's, zones 03 / 05) blank: the script, which clears them,
+    // is not running now (23.12.2026: "Window / not this track" stayed under "No Project").
+    for (uint8_t zone : {uint8_t(0x03), uint8_t(0x05)}) send(::uc1::buildDisplayInvalidate(zone));
     std::vector<unsigned char> name{0xF0, 0x7D, 0x52, 0x36, 0x30};
     for (char c : std::string(label)) { name.push_back(0); name.push_back(0); name.push_back(uint8_t(c)); }
     name.push_back(0xF7);
