@@ -2265,7 +2265,8 @@ int main(int argc, char** argv)
             static int n = 0;
             if (++n % 5 == 0) {
                 const bool running = cs::cubaseRunning();
-                cs::alive::tick(running, [running](bool lost, const std::string& who, long long silentMs) {
+                const bool open = !g_noProject;
+                cs::alive::tick(running, open, [running, open](bool lost, const std::string& who, long long silentMs) {
                     static auto since = std::chrono::steady_clock::now();
                     // (Always logged: the tray app shows it.)
                     if (lost) {
@@ -2273,9 +2274,11 @@ int main(int argc, char** argv)
                         std::printf("Cubase: the scripts stopped answering (%s, nothing for %lld s) while the project is open. "
                                     "Restart Cubase (MIDI Remote Manager: are the CubaseSixty devices active?)\n",
                                     who.c_str(), silentMs / 1000);
-                    } else if (running) {
+                    } else if (running && open) {
                         const long long s = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - since).count();
                         std::printf("Cubase: the scripts answer again (%lld s after they stopped)\n", s);
+                    } else {
+                        std::printf("Cubase: %s; no longer waiting for the scripts\n", running ? "no project" : "not running");
                     }
                     uf8CubaseLost(lost);
                     cs::uf1CubaseLost(lost);

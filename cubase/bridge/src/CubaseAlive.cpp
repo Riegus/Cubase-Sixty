@@ -48,14 +48,14 @@ bool sysex(int source, const unsigned char* m, size_t len)
     return false;
 }
 
-void tick(bool cubaseRunning, const std::function<void(bool, const std::string&, long long)>& changed)
+void tick(bool cubaseRunning, bool projectOpen, const std::function<void(bool, const std::string&, long long)>& changed)
 {
     std::string who;
     long long silent = 0;
     {
         std::lock_guard<std::mutex> lk(g_mx);
         const long long now = nowMs();
-        if (!cubaseRunning) for (int s = 1; s < kSources; ++s) { g_active[s] = false; g_sent[s] = false; }
+        if (!cubaseRunning || !projectOpen) for (int s = 1; s < kSources; ++s) { g_active[s] = false; g_sent[s] = false; }
         for (int s = 1; s < kSources; ++s) {
             if (!g_sent[s] || !g_active[s] || now - g_lastMs[s] <= kSilentMs) continue;
             if (!who.empty()) who += ", ";
