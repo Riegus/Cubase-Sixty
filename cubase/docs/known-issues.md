@@ -65,8 +65,10 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
   Next time, before restarting: copy the MIDI Remote Script Console and note what was done last.
   Since (on wip-cubase-alive, to test): each script sends "alive" (SysEx 7F 04) every 2 s; the bridge
   (CubaseAlive.cpp) logs "Cubase: the scripts stopped answering" after 20 s without, the tray app shows a notice and
-  the surfaces say "Restart Cubase" (bridge-midi-protocol.md, Alive). That gives the time it happens; the cause is
-  still open.
+  the surfaces say "Cubase busy" (bridge-midi-protocol.md, Alive). That gives the time it happens; the cause is
+  still open. Tested 23.12.2026: switching only the Helper off gives the warning and switching it on clears it;
+  all four off is "No Project" (Cubase tells the scripts); a 3-minute mixdown export paused all four scripts and
+  warned after 20 s, cleared by itself at the end (hence "busy", not "restart"; detecting the export was left for later).
 - **Fixed (16.11.2026): wrong track numbers in a project with disabled tracks.** A
   disabled track has no mixer channel but keeps its track index; the MixConsole numbers by that index and the SSL
   plug-ins announce it ("Vio S 2": 22). The UF1 and UF8 counted mixer channels (13), showed that, and asked SSL's

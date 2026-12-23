@@ -2371,7 +2371,7 @@ void uf1Stop()
 }
 
 void uf1NoProjectNow() { if (g_open) uf1NoProject(); }
-// Cubase stopped running the scripts (CubaseAlive.h): the name cell says "Restart", the value line "Cubase". Drawn
+// Cubase stopped running the scripts (CubaseAlive.h): the name cell says "Cubase", the value line "busy". Drawn
 // straight to the display, not through the cache, so the track's name and line come back as they were.
 void uf1CubaseLost(bool lost)
 {
@@ -2381,8 +2381,8 @@ void uf1CubaseLost(bool lost)
         if (!g_open) return;
         { std::lock_guard<std::mutex> lk(g_lineMx); if (!shown) homeBefore = g_homeText; }
         shown = true;
-        screenText(::uf1::scr::kTrackName, "Restart");
-        valueHome("Cubase");
+        screenText(::uf1::scr::kTrackName, "Cubase");
+        valueHome("busy");
         return;
     }
     if (!shown) return;

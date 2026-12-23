@@ -537,10 +537,11 @@ void readLogLine(const std::string& line)
     if (has("Cubase: no project")) { g_status.cubase = "no project (the Hub)"; g_status.projectOpen = false; }
     // Cubase stopped running the scripts (the bridge's CubaseAlive.h): the surfaces are dead until Cubase restarts.
     if (has("Cubase: the scripts stopped answering")) {
-        g_status.cubase = "not answering (restart Cubase)";
-        notify(L"Cubase stopped answering the controllers",
-               L"Cubase is no longer running the Cubase-Sixty scripts (MIDI Remote Manager: the devices are not active). "
-               L"Save your project and restart Cubase.");
+        g_status.cubase = "busy or not answering";
+        // 23.12.2026: also shown during a long export (Cubase pauses the scripts; it clears by itself afterwards).
+        notify(L"Cubase is not answering the controllers",
+               L"Cubase has not answered the controllers for 20 s. If it is exporting or busy, wait. If it stays like this, "
+               L"save your project and restart Cubase.");
     }
     if (has("Cubase: the scripts answer again")) g_status.cubase = "project open";
     // Cubase's own settings are incomplete (the bridge checks at its start, unless the reminder is off): once per run.

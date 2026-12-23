@@ -1353,16 +1353,17 @@ void uf8NoProject()
 }
 // What the strips say while no project is open (strips 1-3, straight to the displays, not through the cache, so the
 // names come back when a project opens): 1 = "No Project" (Cubase shows the Hub), 2 = "Waiting for Cubase" (Cubase
-// is not running), 3 = "Bridge off" (the bridge is leaving), 4 = "Restart Cubase" (Cubase stopped running the
+// is not running), 3 = "Bridge off" (the bridge is leaving), 4 = "Cubase busy" (Cubase has not run the
 // scripts: cs::alive; uf8CubaseLost).
 void uf8IdleText(int kind)
 {
     static const char* const t[5][3] = {{"", "", ""}, {"No", "Project", ""}, {"Waiting", "for", "Cubase"}, {"Bridge", "off", ""},
-                                        {"Restart", "Cubase", ""}};
+                                        {"Cubase", "busy", ""}};
     if (kind < 0 || kind > 4) return;
     for (int s = 0; s < 3; ++s) g_dev.send(uf8::buildStripTextUpper(uint8_t(s), t[kind][s]));
 }
-// Cubase stopped running the scripts (cs::alive, 6.12.2026): strips 1-3 say "Restart Cubase" in place of the names.
+// Cubase stopped running the scripts (cs::alive, 6.12.2026): strips 1-3 say "Cubase busy" in place of the names
+// (23.12.2026: also during a long export, which pauses the scripts; it clears by itself afterwards).
 // Back (the scripts answer again): the names as Cubase last sent them, unless the no-project texts show by then.
 void onMidiIn(std::vector<unsigned char>& msg);
 void uf8CubaseLost(bool lost)
@@ -2199,7 +2200,7 @@ int main(int argc, char** argv)
     cs::settingsServer::start(
         [] {
             const char* cubase = !g_cubaseSpoke ? "waiting for Cubase" : g_noProject ? "no project (the Hub)"
-                               : cs::alive::lost() ? "not answering (restart Cubase)" : "project open";
+                               : cs::alive::lost() ? "busy or not answering" : "project open";
             return std::string("{\"uf8\":\"") + (g_uf8Running ? "connected" : "not connected") + "\",\"uf1\":\"" + cs::uf1State() +
                    "\",\"uc1\":\"" + cs::uc1State() + "\",\"cubase\":\"" + cubase + "\"}";
         },
@@ -2272,7 +2273,8 @@ int main(int argc, char** argv)
                     if (lost) {
                         since = std::chrono::steady_clock::now();
                         std::printf("Cubase: the scripts stopped answering (%s, nothing for %lld s) while the project is open. "
-                                    "Restart Cubase (MIDI Remote Manager: are the CubaseSixty devices active?)\n",
+                                    "Cubase is busy (an export?) or has stopped running them; if it lasts, restart Cubase "
+                                    "(MIDI Remote Manager: are the CubaseSixty devices active?)\n",
                                     who.c_str(), silentMs / 1000);
                     } else if (running && open) {
                         const long long s = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - since).count();

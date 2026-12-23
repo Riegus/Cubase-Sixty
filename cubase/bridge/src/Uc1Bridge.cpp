@@ -78,7 +78,7 @@ bool netInit();   // NetInit.cpp
 int stopSslCore(); // SslCoreGuard.cpp
 namespace {
 
-std::atomic<bool> g_cubaseLost{false};   // Cubase stopped running the scripts (CubaseAlive.h): "Restart Cubase"
+std::atomic<bool> g_cubaseLost{false};   // Cubase stopped running the scripts (CubaseAlive.h): "Cubase busy"
 
 constexpr const char* kPortTo   = "Cubase-Sixty UC1 to Cubase";
 constexpr const char* kPortFrom = "Cubase-Sixty UC1 from Cubase";
@@ -224,7 +224,7 @@ void paintCentre()
         headerOn = !header.empty() && std::chrono::steady_clock::now() < g_headerUntil;
     }
     name = fitName(name, 12);   // abbreviated or cut (Settings: Long track names)
-    if (g_cubaseLost) { name = "Restart"; label = "Cubase"; headerOn = false; }
+    if (g_cubaseLost) { name = "Cubase"; label = "busy"; headerOn = false; }
     if (headerOn) {
         send(::uc1::buildCentralMode(::uc1::CentralMode::Main, 0x02));
         send(::uc1::buildLcdHeader(header));
