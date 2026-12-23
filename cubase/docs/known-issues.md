@@ -56,14 +56,19 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
 - **Open (6.12.2026, installed 0.1.0, not reproduced): Cubase switched the CubaseSixty scripts off mid-session.**
   All surfaces lit but dead both ways: a track clicked in Cubase reached nothing, UF1 keys reached the bridge
   (bridge.log: "last activity: UF1 key") but changed nothing in Cubase. MIDI Remote Manager: the four devices listed,
-  not active. The bridge and tray app ran all along (no restart, no port lost, no "no project"). Last thing Cubase
-  sent: a track change at 15:08:57; the surfaces slept 15:01-15:08 and 15:18-15:25 (Sleep when idle, which only
-  dims them), and Geir found them dead after the 15:25 wake. Meanwhile he was editing the Chord Track (moving and
-  changing chord events), perhaps switching workspace. A Cubase restart fixed it. Not reproduced afterwards (selecting
-  the Chord Track, moving/changing chords). scripts.log was empty all session, and the Script Console was not looked
-  at before the restart. Next time, before restarting: copy the MIDI Remote Script Console (an error in red would
-  name the line) and note what was done last. To do: the bridge notices when the scripts go silent (a heartbeat from
-  the scripts) and logs it with the time, and tells the user on the UF8/UF1 displays to restart Cubase.
+  not active. The bridge and tray app ran all along (no restart, no port lost, no "no project": the scripts' 7C 00
+  never came). Last thing Cubase sent: a track change at 15:08:57; the surfaces slept 15:01-15:08 and 15:18-15:25
+  (Sleep when idle, which only dims them), and Geir found them dead after the 15:25 wake. Meanwhile he was editing
+  the Chord Track (moving and changing chord events), perhaps switching workspace. A Cubase restart fixed it. Not
+  reproduced afterwards (selecting the Chord Track, moving / changing chords). scripts.log was empty (the Settings
+  page's Script log is off by default), and the Script Console was not looked at before the restart.
+  Next time, before restarting: copy the MIDI Remote Script Console and note what was done last.
+  Since (on wip-cubase-alive, to test): each script sends "alive" (SysEx 7F 04) every 2 s; the bridge
+  (CubaseAlive.cpp) logs "Cubase: the scripts stopped answering" after 20 s without, the tray app shows a notice and
+  the surfaces say "Cubase busy" (bridge-midi-protocol.md, Alive). That gives the time it happens; the cause is
+  still open. Tested 23.12.2026: switching only the Helper off gives the warning and switching it on clears it;
+  all four off is "No Project" (Cubase tells the scripts); a 3-minute mixdown export paused all four scripts and
+  warned after 20 s, cleared by itself at the end (hence "busy", not "restart"; detecting the export was left for later).
 - **Fixed (16.11.2026): wrong track numbers in a project with disabled tracks.** A
   disabled track has no mixer channel but keeps its track index; the MixConsole numbers by that index and the SSL
   plug-ins announce it ("Vio S 2": 22). The UF1 and UF8 counted mixer channels (13), showed that, and asked SSL's

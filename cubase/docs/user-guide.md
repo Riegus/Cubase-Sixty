@@ -672,6 +672,7 @@ starting the other).
 | The UC1's knobs do nothing on a track | The track has neither an SSL strip nor Cubase's strip reachable (an instrument return, for example), or loading modules is set to "never". |
 | A top soft key on the UF8 shows "-" | That track has no SSL channel strip. |
 | A surface is odd after *Reload Scripts* | Restart Cubase; a reload does not always set the scripts up fully. |
+| The surfaces say "Cubase busy" (and the tray app shows "Cubase is not answering the controllers") | Cubase has not run Cubase-Sixty's scripts for 20 s. **During an export** (or another long task) that is normal: Cubase pauses the scripts, and the track names come back by themselves when it is done. **If it stays** with Cubase idle, Cubase has stopped running the scripts: in *Studio > MIDI Remote Manager* the four CubaseSixty devices are listed but not active, and nothing passes either way. Save the project and restart Cubase (Cubase-Sixty can keep running). If you can, first copy what the MIDI Remote Script Console shows, and note what you did just before: it helps find the cause. |
 | The selected track jumps to another a few seconds after a project opens | Another controller's MIDI Remote script does it (seen with a keyboard's scripts). Switch that controller's scripts off in *Studio > MIDI Remote Manager* to check. |
 | Stepping to a track lands somewhere else | "Project window" stepping needs the Project window focused; the default (MixConsole) does not. |
 

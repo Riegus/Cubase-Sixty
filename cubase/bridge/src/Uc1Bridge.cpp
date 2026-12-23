@@ -68,6 +68,7 @@
 #include "Settings.h"
 #include "Uf1Bridge.h"
 #include "ScriptLog.h"
+#include "CubaseAlive.h"
 #include "SslCoreImpersonator.h"
 #include "SslPresets.h"
 #include "Uf1Bridge.h"
@@ -76,6 +77,8 @@ namespace cs {
 bool netInit();   // NetInit.cpp
 int stopSslCore(); // SslCoreGuard.cpp
 namespace {
+
+std::atomic<bool> g_cubaseLost{false};   // Cubase stopped running the scripts (CubaseAlive.h): "Cubase busy"
 
 constexpr const char* kPortTo   = "Cubase-Sixty UC1 to Cubase";
 constexpr const char* kPortFrom = "Cubase-Sixty UC1 from Cubase";
@@ -221,6 +224,7 @@ void paintCentre()
         headerOn = !header.empty() && std::chrono::steady_clock::now() < g_headerUntil;
     }
     name = fitName(name, 12);   // abbreviated or cut (Settings: Long track names)
+    if (g_cubaseLost) { name = "Cubase"; label = "busy"; headerOn = false; }
     if (headerOn) {
         send(::uc1::buildCentralMode(::uc1::CentralMode::Main, 0x02));
         send(::uc1::buildLcdHeader(header));
@@ -734,6 +738,7 @@ void onMidiIn(std::vector<unsigned char>& msg)
     const auto& m = msg;
     traceMidi("in", m);
     if (m.empty()) return;
+    if (alive::sysex(3, m.data(), m.size())) return;   // the script is alive (CubaseAlive.h)
     if (g_waitingShown && !g_ownText) {
         // Cubase has spoken: the "for Cubase" label goes (the script may never send a label of its own).
         g_waitingShown = false;
@@ -1263,6 +1268,11 @@ void startSslCore()
 }
 
 void uc1NoProjectNow() { if (g_open) uc1NoProject(); }
+void uc1CubaseLost(bool lost)
+{
+    g_cubaseLost = lost;
+    if (g_open) paintCentre();
+}
 void uc1IdleText(int kind)
 {
     if (!g_open || kind < 1 || kind > 3) return;

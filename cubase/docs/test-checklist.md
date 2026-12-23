@@ -25,6 +25,16 @@ Quick: Cubase starts, all surfaces show the project.
   "a new bridge: N messages sent again" from each script.
 - A project open with no track selected (after opening it from the Hub, and after a bridge restart + Reload
   Scripts): the UF1's small display blank, not "No Proj." / "Waiting".
+- Alive (CubaseAlive.cpp): with a project open, switch the four CubaseSixty devices off in the MIDI Remote Manager.
+  Either Cubase tells the scripts (bridge.log "Cubase: no project", the surfaces "No Project": note that, it is not
+  what happened on 6.12.2026; 23.12.2026 it did, and the Helper's silence was then taken for a dead Cubase: fixed, no
+  warning while there is no project) or it does not: then within ~22 s bridge.log "Cubase: the scripts stopped answering
+  (UF8, UF1, UC1, Helper …)", the tray notice, "Cubase busy" on the UF8 (strips 1-3), UF1 and UC1 (or switch only the Helper off: Cubase
+  does not tell it). Switch them on
+  again: "Cubase: the scripts answer again" (or "project open") and the names back. No warning for: closing the
+  project, quitting Cubase, Studio Setup and other dialogs left open for a minute, Cubase
+  minimised or in the background (if one shows, note how long Cubase was busy). A mixdown export longer than 20 s does warn ("Cubase busy"),
+  and clears by itself when it ends.
 
 ## UF8
 
