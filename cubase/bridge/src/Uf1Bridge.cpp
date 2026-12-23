@@ -1306,7 +1306,9 @@ void startIdleCycle()
                 else { inMeter = false; shownScreen = -1; }   // the meter screen's entry again
             }
             // View changes are made here, between two cycles: the entry frames must not land inside one.
-            const bool wantMeter = g_view == kViewMeter;
+            // No project (also "Waiting" and "Off"): the channel view with its blank fields, not the meter screens
+            // (23.12.2026: the last meter screen stayed when Cubase quit in METER); METER comes back with a project.
+            const bool wantMeter = g_view == kViewMeter && !g_noProject;
             // Loudness only while a Meter Pro streams it.
             if (g_meterScreen == 3 && sslcore::meterInstanceCount() > 0 && !sslcore::meterProAvailable()) g_meterScreen = 0;
             const int screen = g_meterScreen;
