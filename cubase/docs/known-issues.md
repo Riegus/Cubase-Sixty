@@ -28,8 +28,8 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
   Cubase closed and the controllers off minutes before. The likely cause: the bridge is a console program, and
   Windows ends a console program at shutdown at once, in the middle of its work, so C++'s clean-up at exit ran while
   its threads were still busy. The bridge now catches the console's shutdown / logoff / close events, stops its main
-  loop and ends itself without that clean-up (PR 3). One shutdown with the fix (17.12.2026): no crash; Windows still
-  ends both programs within a second or two, before they log their last lines. Both now write `logs\crash.log` and a
+  loop and ends itself without that clean-up (PR 3). (17.12.2026 was thought to be a test of it, but the build did not have the fix.) 23.12.2026, the first sign-out with
+  the fix: tray.log "the session ends: the bridge has stopped" in the same second, no crash. Both now write `logs\crash.log` and a
   dump on a crash, so if it comes back it shows where.
 - **Fixed (23.11.2026, confirmed at a login): a port opened at login could refuse every send.** Right after login
   (with Windows MIDI Services running) the bridge opened "UF8 to Cubase" on its 11th-13th try, then the first SysEx
