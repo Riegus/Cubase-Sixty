@@ -53,6 +53,12 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
 
 ## All surfaces
 
+- **Fixed (23.12.2026, tested): with Cubase 16 the UF1 and UC1 said "No Project" with a project open.** Cubase 16's
+  program is "Cubase 16.exe" (Cubase 15: "Cubase15.exe"); the bridge's check for a running Cubase (Cubase.exe or
+  Cubase<digits>.exe) did not find it, so 0.4 s after a project opened it took Cubase for gone ("no project (Cubase is
+  not running)") and blanked the surfaces; the UF8 came back with Cubase's next values, the UF1 and UC1 did not, and on
+  the Hub the UF8 said "Waiting for Cubase". The bridge's checks, the installer's and dev-restart.ps1 now allow a space
+  before the version. Tested: a project open, closed to the Hub, Cubase quit; Settings > Setup finds Cubase 16_64.
 - **Open (6.12.2026, installed 0.1.0, not reproduced): Cubase switched the CubaseSixty scripts off mid-session.**
   All surfaces lit but dead both ways: a track clicked in Cubase reached nothing, UF1 keys reached the bridge
   (bridge.log: "last activity: UF1 key") but changed nothing in Cubase. MIDI Remote Manager: the four devices listed,

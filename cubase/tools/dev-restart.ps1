@@ -188,10 +188,10 @@ if ($BridgeOnly) { Write-Host 'Done (bridge restarted; Cubase left running and c
 
 if (-not $CubaseExe) {
     $CubaseExe = Get-ChildItem -Path "$env:ProgramFiles\Steinberg" -Recurse -Filter 'Cubase*.exe' -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -match '^Cubase\d*\.exe$' } |
-        Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+        Where-Object { $_.Name -match '^Cubase ?\d*\.exe$' } |   # Cubase15.exe, "Cubase 16.exe"
+        Sort-Object { [int]('0' + ($_.Name -replace '\D', '')) } -Descending | Select-Object -First 1 -ExpandProperty FullName
 }
-if (-not $CubaseExe -or -not (Test-Path $CubaseExe)) { throw 'Cubase executable not found. Pass -CubaseExe "<path>\Cubase15.exe".' }
+if (-not $CubaseExe -or -not (Test-Path $CubaseExe)) { throw 'Cubase executable not found. Pass -CubaseExe "<path>\Cubase 16.exe".' }
 
 Write-Host "Starting Cubase: $CubaseExe"
 if ($Hub) { Write-Host 'Without a project (-Hub).'; Start-Process -FilePath $CubaseExe; Write-Host 'Done.'; return }

@@ -4,7 +4,7 @@ Cubase-Sixty makes the SSL UF8, UF1 and UC1 work in Cubase the way [Rea-Sixty](h
 makes them work in REAPER: the mixer on faders, V-pots and displays, the SSL plug-ins of your tracks on the UC1's
 knobs, without SSL 360. Any one of the three surfaces is enough; they work alone and together.
 
-Tested with Cubase 15 Pro on Windows 11.
+Tested with Cubase 15 Pro and Cubase 16 Pro on Windows 11.
 
 **Getting started**
 
@@ -43,8 +43,8 @@ State Logic; Cubase is a trademark of Steinberg Media Technologies.
 
 ## What you need
 
-- Windows 10 or 11 (64 bit) and Cubase with MIDI Remote and Direct Access (developed and tested on Cubase 15 Pro;
-  older versions are untested). Nuendo is not supported yet; a Mac version is planned.
+- Windows 10 or 11 (64 bit) and Cubase with MIDI Remote and Direct Access (developed on Cubase 15 Pro, tested on
+  Cubase 15 and 16 Pro; older versions are untested). Nuendo is not supported yet; a Mac version is planned.
 - An SSL UF8, UF1 or UC1, connected by USB.
 - **A virtual MIDI driver** (teVirtualMIDI). It comes with [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html)
   (free) and with SSL 360. Cubase-Sixty makes its own MIDI ports with it; you do not create any ports in loopMIDI.
