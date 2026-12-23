@@ -118,3 +118,13 @@ What has to happen before Cubase-Sixty can go out as a beta, in this order. Feat
   (held files moved aside); the uninstaller does too, and removes them at the next sign-in (tested with a restart).
   The release installer built from `cubase`, installed, uninstalled (with Cubase open it asks first) and installed
   again; the GitHub pre-release published.
+
+## 0.1.1 (planned)
+
+- In `cubase` (23.12.2026): the shutdown crash fix (PR 3; first sign-out through it fine), the alive messages ("Cubase
+  busy" when Cubase stops running the scripts), Cubase 16 ("Cubase 16.exe").
+- Still to do: an SSL plug-in added to the selected track is not picked up until another track is selected (to measure
+  with the script log on).
+- Waits for Tobias Erichsen's answer (asked 23.12.2026): his virtualMIDI SDK page asks for clearance before software
+  using it is distributed, which Cubase-Sixty does (teVirtualMIDI64.dll, the driver from loopMIDI or SSL 360). Windows
+  MIDI Services' own loopback ports would end that, but Windows has them only from a 2027 update (25H2 and later).
