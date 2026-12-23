@@ -167,6 +167,7 @@ void paintCsType(bool force);
 void paintEq(bool force);
 long long nowMs();
 void paintSendCells(bool force = false);
+bool meterShown();
 void startIdleCycle();
 // V-pots 1-4 (sends / Quick Controls) are absolute in Cubase: the bridge keeps each one's position (0..16383,
 // from Cubase's SysEx 17), adds the turns itself and sends the new position as a 14-bit CC (17-20 + 49-52).
@@ -999,7 +1000,9 @@ void paintSoftKeys()
                                        g_meterScreen == 3 ? "PLAY" : "FINE", "PRESETS"};   // the METER view's own keys
     // FINE lit while on; PLAY lit while the loudness measurement runs.
     const bool meterKey3Lit = g_meterScreen == 3 ? g_meterPlaying.load() : g_meterFine.load();
-    const bool meter = g_view == kViewMeter;
+    // The meter screen showing, not only the view (23.12.2026: with no project in METER, the meter layout's
+    // highlight value 01 lit soft key 1's field white on the channel view).
+    const bool meter = meterShown();
     const bool plugin = plugActive() && !g_modeHeld && !g_presetsOpen && !g_noProject;
     const bool browser = g_presetsOpen && !g_modeHeld;
     for (int i = 0; i < 4; ++i) {
@@ -1306,7 +1309,9 @@ void startIdleCycle()
                 else { inMeter = false; shownScreen = -1; }   // the meter screen's entry again
             }
             // View changes are made here, between two cycles: the entry frames must not land inside one.
-            const bool wantMeter = g_view == kViewMeter;
+            // No project (also "Waiting" and "Off"): the channel view with its blank fields, not the meter screens
+            // (23.12.2026: the last meter screen stayed when Cubase quit in METER); METER comes back with a project.
+            const bool wantMeter = g_view == kViewMeter && !g_noProject;
             // Loudness only while a Meter Pro streams it.
             if (g_meterScreen == 3 && sslcore::meterInstanceCount() > 0 && !sslcore::meterProAvailable()) g_meterScreen = 0;
             const int screen = g_meterScreen;
@@ -1428,12 +1433,16 @@ void startIdleCycle()
     }).detach();
 }
 
+// The meter screens are on the big display (in METER with a project open; with none, the channel view with its
+// fields blank, 23.12.2026).
+bool meterShown() { return g_view == kViewMeter && !g_noProject; }
+
 // Only what changed goes out (turning one V-pot used to resend all four cells, the bars and the styles for
 // every step, which made the bar slow and choppy). force: send everything (view change, start-up, reopen).
 void paintSendCells(bool force)
 {
     if (!g_open) return;
-    if (g_view == kViewMeter || g_presetsOpen) return;   // the meter layout / the browser use these cells
+    if (meterShown() || g_presetsOpen) return;   // the meter layout / the browser use these cells
     std::lock_guard<std::mutex> lk(g_cellMx);
     static std::array<std::string, 4> shownLine;
     static std::array<uint8_t, 8> shownBars{};
@@ -1441,6 +1450,19 @@ void paintSendCells(bool force)
     const bool show = g_view == kViewSends;
     std::array<uint8_t, 8> bars{};
     std::array<uint8_t, 4> styles{};
+    if (g_noProject) {
+        // No project (23.12.2026: in PLUGIN and SENDS the last track's cells stayed): four empty cells, no bars.
+        for (int i = 0; i < 4; ++i) {
+            if (!force && shownLine[size_t(i)].empty()) continue;
+            shownLine[size_t(i)].clear();
+            std::vector<uint8_t> p{uint8_t(i)};
+            g_dev.send(::uf1::buildScreen(::uf1::scr::kFocusedParam, p));
+        }
+        styles.fill(0x03);
+        if (force || bars != shownBars) { shownBars = bars; g_dev.send(::uf1::buildScreen(::uf1::scr::kVpotBars, bars)); }
+        if (force || styles != shownStyles) { shownStyles = styles; g_dev.send(::uf1::buildScreen(::uf1::scr::kVpotStyle, styles)); }
+        return;
+    }
     if (g_view == kViewPlugin) {
         // PLUGIN: the plug-in's controls (bipolar ones as a centre bar, style 08 with a signed position, as
         // Rea-Sixty draws EQ gains and trims), or the Quick Controls (the bar on the bridge's own position).
@@ -1502,7 +1524,7 @@ void paintSendCells(bool force)
 // PLUGIN with an SSL plug-in: its page; otherwise V-pots 1-4 / 5-8 as page 1 / 2.
 void paintHeader(bool force)
 {
-    if (!g_open || g_view == kViewMeter || g_presetsOpen) return;
+    if (!g_open || meterShown() || g_presetsOpen) return;
     static std::array<uint8_t, 200> shown{};
     std::array<uint8_t, 200> h{};
     // Field 0 (under CHANNEL): in PLUGIN, what the V-pots work - the SSL plug-in, or what the Quick Controls belong
@@ -1565,10 +1587,11 @@ void paintEq(bool force)
     std::array<uint8_t, 251> col{};
     uint8_t tail = 0x64;
     bool drawn = false;
+    const bool np = g_noProject;   // no project: flat (23.12.2026: the last track's curve stayed)
     std::string model;
     { std::lock_guard<std::mutex> lk(g_cellMx); model = g_plugModel; }
     const bool strip = g_plugPresent && !model.empty() && model != "BC 2";
-    if (strip && g_plugEqIn && g_trackNo > 0) {
+    if (!np && strip && g_plugEqIn && g_trackNo > 0) {
         ensureSslCore();
         std::vector<float> wire;
         float wMin = 0.0f, wMax = 0.0f;
@@ -1606,7 +1629,7 @@ void paintEq(bool force)
             }
         }
     }
-    if (!drawn && !strip) {
+    if (!np && !drawn && !strip) {
         // No SSL channel strip: Cubase's own channel EQ, drawn from its settings with Rea-Sixty's renderer.
         uf1eq::Model m;
         { std::lock_guard<std::mutex> lk(g_cellMx); m = g_cubaseEq; }
@@ -1754,6 +1777,8 @@ void uf1NoProject(const char* label = "No Proj.")
     if (const int z = fader0dbPos(); z >= 0 && !g_touched) motorPos(dbToUf1(0.0));
     // Only "No Proj." on the strip display: no BYPASS label, channel number, plug-in model or V-pot bar.
     g_noProject = true;
+    g_presetsOpen = false;   // an open preset browser closes (the cycle thread draws the channel view again)
+    paintSendCells(true);    // the PLUGIN / SENDS cells empty (the meter screen goes in the cycle thread)
     screenText(::uf1::scr::kChSoftKey, "");
     showStripNumber();
     paintCsType(true);
@@ -1811,6 +1836,7 @@ void uf1ProjectOpen()
     paintCsType(true);
     paintHeader(true);
     paintSoftKeys();
+    paintSendCells(true);   // the PLUGIN / SENDS cells back (empty while there was no project)
 }
 
 void onSysex(const std::vector<unsigned char>& m)
@@ -2193,7 +2219,7 @@ void restoreChannelView()
     paintCsType(true);
     paintSoloActive();
     paintEq(true);
-    screenText(::uf1::scr::kChSoftKey, "BYPASS");
+    screenText(::uf1::scr::kChSoftKey, g_noProject ? "" : "BYPASS");   // (no project: blank, as uf1NoProject leaves it)
     { std::lock_guard<std::mutex> lk(g_lineMx); g_barStyleShown = 0x00; }   // the bar style goes out again
     g_tcShown.clear();
     std::map<int, std::vector<unsigned char>> cache;
@@ -2415,7 +2441,7 @@ void paintSoloActive()
     if (!g_open) return;
     const bool on = g_soloActive;
     setLed(uf1m::Led{0x1C, 0xFFFF00}, on);   // quick key 1 (Solo Clear) lit yellow while something is soloed
-    if (g_view == kViewMeter || g_presetsOpen) return;   // the meter / browser layouts use 0x0120 themselves
+    if (meterShown() || g_presetsOpen) return;   // the meter / browser layouts use 0x0120 themselves
     const uint8_t v = on ? 0xFF : 0x00;
     g_dev.send(::uf1::buildScreen(::uf1::scr::kSoloActive, std::span<const uint8_t>(&v, 1)));
 }

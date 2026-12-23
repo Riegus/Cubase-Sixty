@@ -119,6 +119,13 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
 
 ## UF1
 
+- **Fixed (23.12.2026, tested): with no project, parts of the last view stayed.** In METER the meter screen stayed
+  under the No Project texts (also when Cubase quit), with soft key 1's field white and BYPASS on the small display;
+  in PLUGIN the cells and the EQ curve, in SENDS the four sends; an open preset browser stayed open. Now the UF1 shows
+  the channel view with its fields blank (the cells empty, the EQ line flat, the browser closed) and goes back to the
+  view when a project opens. Also: the UC1's readout lines ("Window / not this track") blank, and the UF8's strips
+  get "No Project" back after the CHANNEL encoder's job list. (The UC1's white colour field with no project is how it
+  has always been: colour 0; left as it is.)
 - **Fixed (22.11.2026): with no markers, First Marker and Last Marker were swapped.** With no marker, Locate Next
   Marker goes to the project end and Locate Previous Marker to the start, so First landed on the end and Last on the
   start. Cubase tells scripts nothing about markers (the transport's marker buttons read the same with and without:

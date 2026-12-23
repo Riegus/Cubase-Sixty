@@ -263,7 +263,8 @@ it: to undo, quit Cubase and rename it back to <code>Defaults.xml</code>.</p>
 <li>Start order does not matter, and controllers can be plugged in and unplugged at any time.</li>
 <li>What the surfaces say when no project is open: <strong>"No Project"</strong> while Cubase shows the Hub, <strong>"Waiting for
   Cubase"</strong> while Cubase is not running (or has not connected yet), <strong>"Bridge off"</strong> (UF1: "Off") when Cubase-Sixty
-  quits. The faders go to 0 dB. (Cubase-Sixty learns where 0 dB is from a track at 0.00 dB; until it has seen one,
+  quits (a few seconds later the controllers' own firmware shows "SSL 360 Connection Lost": nothing is talking to
+  them). The faders go to 0 dB. (Cubase-Sixty learns where 0 dB is from a track at 0.00 dB; until it has seen one,
   the faders stay where they are.)</li>
 <li>After <strong>Restart bridge</strong>, the controllers are back within a second, showing what they showed before: the tray app
   keeps Cubase-Sixty's MIDI ports open while the bridge restarts, so Cubase does not lose them. After <strong>Quit</strong> (or

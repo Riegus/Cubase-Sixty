@@ -1856,6 +1856,9 @@ void restoreStripNames()
         if (it != cache.end()) { auto msg = it->second; onMidiIn(msg); }
         else g_dev.send(uf8::buildStripTextUpper(uint8_t(s), ""));
     }
+    // No project: the idle text again (23.12.2026: the CHANNEL encoder's job list, let go with no project open,
+    // left the strips blank).
+    if (g_noProject) uf8IdleText(cs::cubaseRunning() && g_cubaseSpoke ? 1 : 2);
 }
 
 void replayUf8Cache()
@@ -2066,7 +2069,7 @@ void uf8ShowFavourites(int domain, int index, const std::vector<std::string>& na
     const int g = ++g_favGen;
     std::thread([g] {
         std::this_thread::sleep_for(std::chrono::milliseconds(2000));
-        if (g != g_favGen || g_encHeld) return;
+        if (g != g_favGen || g_encHeld || g_noProject) return;   // (no project: the idle texts stay)
         restoreStripNames();
         paintSoftKeys();
     }).detach();

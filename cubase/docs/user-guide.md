@@ -154,7 +154,8 @@ Cubase-Sixty runs in the tray, whether Cubase is open or not. The icon's colour 
 - Start order does not matter, and controllers can be plugged in and unplugged at any time.
 - What the surfaces say when no project is open: **"No Project"** while Cubase shows the Hub, **"Waiting for
   Cubase"** while Cubase is not running (or has not connected yet), **"Bridge off"** (UF1: "Off") when Cubase-Sixty
-  quits. The faders go to 0 dB. (Cubase-Sixty learns where 0 dB is from a track at 0.00 dB; until it has seen one,
+  quits (a few seconds later the controllers' own firmware shows "SSL 360 Connection Lost": nothing is talking to
+  them). The faders go to 0 dB. (Cubase-Sixty learns where 0 dB is from a track at 0.00 dB; until it has seen one,
   the faders stay where they are.)
 - After **Restart bridge**, the controllers are back within a second, showing what they showed before: the tray app
   keeps Cubase-Sixty's MIDI ports open while the bridge restarts, so Cubase does not lose them. After **Quit** (or
