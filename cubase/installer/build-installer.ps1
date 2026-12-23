@@ -40,6 +40,21 @@ if (-not $NoBuild) {
             Stop-Process -Force -ErrorAction SilentlyContinue
         Start-Sleep -Milliseconds 500
     }
+    # A copy stuck while exiting (Windows MIDI Services, 23.12.2026: LNK1104 on CubaseSixty.exe) cannot be ended, and
+    # its files cannot be overwritten, but they can be renamed: set aside, the build writes new ones beside them. Old
+    # set-aside files are deleted when they are free (after a restart).
+    foreach ($name in 'CubaseSixty', 'cubase_sixty_bridge') {
+        Get-ChildItem -Path $release -Filter "$name.old*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        $exe = Join-Path $release "$name.exe"
+        if (-not (Test-Path $exe)) { continue }
+        try { [IO.File]::Open($exe, 'Open', 'ReadWrite', 'None').Close() }
+        catch {
+            $n = 0
+            do { $n++; $aside = Join-Path $release ("$name.old" + $(if ($n -gt 1) { $n } else { '' }) + '.exe') } while (Test-Path $aside)
+            Rename-Item $exe (Split-Path $aside -Leaf) -ErrorAction SilentlyContinue
+            Write-Host "$name.exe is still held by a copy stuck while exiting: set aside as $(Split-Path $aside -Leaf)."
+        }
+    }
     Write-Host "Building the bridge and the tray app (Release)..."
     & cmake --build (Join-Path $bridge 'build') --config Release
     if ($LASTEXITCODE -ne 0) { throw 'Build failed. (Is a bridge from this build folder still running? Quit Cubase-Sixty from its tray icon first.)' }
