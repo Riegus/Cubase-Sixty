@@ -60,4 +60,10 @@ void tick(bool busy, const std::function<void(bool)>& push)
 
 bool asleep() { return g_clock.asleep.load(); }
 
+long long idleMs()
+{
+    const int64_t last = g_clock.lastInputMs.load();
+    return last ? (long long)(nowMs() - last) : 0LL;
+}
+
 } // namespace cs::sleep

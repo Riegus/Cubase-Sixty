@@ -1053,6 +1053,11 @@ bool presetsKnob(uint8_t id, int delta)
 void onKnob(const ::uc1::KnobEvent& ev)
 {
     if (g_trace) std::printf("[UC1] knob 0x%02X %+d\n", ev.id, ev.delta);
+    // 25.12.2026: "UC1 knob" woke the surfaces or reset the countdown every few minutes with nobody at the UC1. Which
+    // knob, and by how much, when it comes after a minute without input or while asleep (bridge.log).
+    if (sleep::asleep() || sleep::idleMs() > 60000)
+        std::printf("Sleep when idle: UC1 knob 0x%02X %+d after %lld s without input%s\n", ev.id, ev.delta,
+                    sleep::idleMs() / 1000, sleep::asleep() ? " (asleep)" : "");
     if (sleep::activity(true, "UC1 knob")) return;   // Sleep when idle: the turn that wakes the surfaces does nothing else
     if (presetsKnob(ev.id, ev.delta)) return;
     if (ev.id == ::uc1::knob::kChannelEncoder) {
