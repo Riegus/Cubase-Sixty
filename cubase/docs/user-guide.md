@@ -162,7 +162,8 @@ Cubase-Sixty runs in the tray, whether Cubase is open or not. The icon's colour 
   an update), Cubase has lost the ports: restart Cubase once Cubase-Sixty runs again.
 - After Cubase's own *Reload Scripts*, a surface can behave oddly: restart Cubase.
 - With *Sleep when idle* set (Settings > Devices), the surfaces go dark after that time without a touch while the
-  transport is stopped. The first touch wakes them and does nothing else.
+  transport is stopped. The first touch wakes them and does nothing else. (A single click of a UC1 knob after a
+  minute or more without input is ignored: one knob that twitches by itself kept waking them.)
 
 ## How the surfaces think
 

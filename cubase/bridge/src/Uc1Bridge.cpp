@@ -1053,11 +1053,23 @@ bool presetsKnob(uint8_t id, int delta)
 void onKnob(const ::uc1::KnobEvent& ev)
 {
     if (g_trace) std::printf("[UC1] knob 0x%02X %+d\n", ev.id, ev.delta);
-    // 25.12.2026: "UC1 knob" woke the surfaces or reset the countdown every few minutes with nobody at the UC1. Which
-    // knob, and by how much, when it comes after a minute without input or while asleep (bridge.log).
-    if (sleep::asleep() || sleep::idleMs() > 60000)
-        std::printf("Sleep when idle: UC1 knob 0x%02X %+d after %lld s without input%s\n", ev.id, ev.delta,
-                    sleep::idleMs() / 1000, sleep::asleep() ? " (asleep)" : "");
+    // 25.12.2026: Geir's UC1 woke the sleeping surfaces or reset the countdown every few minutes with nobody at it:
+    // the HMF GAIN knob (0x04) gave a lone -1 now and then (an encoder that twitches). After a minute without input,
+    // or while asleep, a lone single step is dropped (it neither wakes the surfaces nor reaches Cubase, where it would
+    // move that control unseen); a second step within a second, from any knob, is a hand and counts.
+    {
+        static long long twitchAt = 0;
+        const long long now = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count();
+        const bool longIdle = sleep::asleep() || sleep::idleMs() > 60000;
+        if (longIdle && std::abs(ev.delta) == 1 && !(twitchAt && now - twitchAt < 1000)) {
+            twitchAt = now;
+            std::printf("Sleep when idle: UC1 knob 0x%02X %+d after %lld s without input%s: a lone step, ignored\n",
+                        ev.id, ev.delta, sleep::idleMs() / 1000, sleep::asleep() ? " (asleep)" : "");
+            return;
+        }
+        twitchAt = 0;
+    }
     if (sleep::activity(true, "UC1 knob")) return;   // Sleep when idle: the turn that wakes the surfaces does nothing else
     if (presetsKnob(ev.id, ev.delta)) return;
     if (ev.id == ::uc1::knob::kChannelEncoder) {
