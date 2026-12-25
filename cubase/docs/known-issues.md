@@ -164,3 +164,11 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
   all of them): new track reported 20-300 ms after a step, mostly, instead of 600-800 ms. A Mackie Control test
   showed Cubase selects within 1-20 ms; what lags is Cubase being busy after each selection change (the scripts'
   per-track work among it). Watch whether it stays quick.
+
+## UC1
+
+- **Fixed (25.12.2026): the surfaces did not stay asleep.** Sleep when idle (10 min) woke them or reset the countdown
+  every few minutes with nobody there; bridge.log: "last activity: UC1 knob". Logged: the channel strip's HMF GAIN
+  knob (0x04) gave a lone -1 now and then (an encoder that twitches). After a minute without input, or while asleep, a
+  lone single step on a UC1 knob is now dropped (it neither wakes the surfaces nor reaches Cubase) and logged; a
+  second step within a second counts as a hand.

@@ -20,5 +20,7 @@ bool key(int surface, uint8_t id, bool pressed, const char* what);
 // From the main loop: the countdown (busy = the transport runs). push(asleep) darkens or lights the surfaces.
 void tick(bool busy, const std::function<void(bool)>& push);
 bool asleep();
+// Milliseconds since the last input that counted (0 before any). For logging what wakes the surfaces.
+long long idleMs();
 
 } // namespace cs::sleep
