@@ -124,6 +124,9 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
 
 ## UF1
 
+- **Fixed (26.12.2026, tested): "Waiting" at start showed the full channel view around it.** A bridge started with
+  Cubase closed (after an install, or at login before Cubase) wrote only the name, so BYPASS, the model (CUBASE), the
+  marker soft keys, JOG and FINE stayed. The start-up and idle texts now put the UF1 in its no-project state.
 - **Fixed (23.12.2026, tested): with no project, parts of the last view stayed.** In METER the meter screen stayed
   under the No Project texts (also when Cubase quit), with soft key 1's field white and BYPASS on the small display;
   in PLUGIN the cells and the EQ curve, in SENDS the four sends; an open preset browser stayed open. Now the UF1 shows
