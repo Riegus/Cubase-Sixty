@@ -2424,6 +2424,9 @@ void uf1IdleText(int kind)
     if (g_open && kind == 0 && !g_noProject) { blankIdleName(); return; }   // a project is open
     if (!g_open || kind < 1 || kind > 3) return;
     const char* name = kind == 1 ? "No Proj." : kind == 2 ? "Waiting" : "Off";
+    // Not in the no-project state yet (26.12.2026: a bridge started with Cubase closed showed "Waiting" in the full
+    // channel view: BYPASS, the model, the marker soft keys, JOG and FINE): into it, with this text.
+    if (!g_noProject) { uf1NoProject(name); valueHome(kind == 2 ? "for Cubase" : ""); return; }
     std::vector<unsigned char> m{0xF0, 0x7D, 0x52, 0x36, 0x01, 0x00};
     for (const char* c = name; *c; ++c) m.push_back(uint8_t(*c));
     m.push_back(0xF7);
@@ -2570,11 +2573,9 @@ bool uf1Connect(bool quiet)
         onMidiIn(msg);
     }
     if (!fromCubase) {
-        // Nothing from Cubase yet (the bridge has just started; Cubase connects to new ports after a while).
-        std::vector<unsigned char> name{0xF0, 0x7D, 0x52, 0x36, 0x01, 0x00};
-        for (char c : std::string("Waiting")) name.push_back(uint8_t(c));
-        name.push_back(0xF7);
-        onMidiIn(name);
+        // Nothing from Cubase yet (the bridge has just started; Cubase connects to new ports after a while): the
+        // no-project state with "Waiting" (26.12.2026: the name alone left the full channel view around it).
+        uf1NoProject("Waiting");
         valueHome("for Cubase");
     }
     setLed(uf1m::Led{0x0A, 0xFFFFFF}, g_sends58);
