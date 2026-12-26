@@ -88,6 +88,11 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
 
 ## UF8
 
+- **Fixed (26.12.2026): a strip's meter stayed up with the transport stopped, also on the next bank.** While the UF8
+  is frozen for a bank jump (view switches, far selection jumps), the bridge dropped the meter messages; Cubase sends a
+  meter only when it changes, so a fall to zero that came during a jump was never sent again (and the next track on
+  that strip was at zero too, so nothing changed). The latest values are now kept during a freeze and drawn when it
+  ends.
 - **Limits in large projects** (19.11.2026, by design; not tested that far). The scripts' hidden channel lists hold
   the first 256 visible MixConsole channels (Helper, UF8, UF1: CHANNELS), 256 per filtered track view (VIEW_MAX) and
   128 recordable tracks (REC_CHANNELS). Past them: banking (Cubase's own bank zone) and track stepping (Direct Access,
