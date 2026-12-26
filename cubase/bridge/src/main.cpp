@@ -1491,6 +1491,17 @@ void onMidiIn(std::vector<unsigned char>& msg)
         // the script's requests still go through.
         const uint8_t st = m[0] & 0xF0;
         const bool stripSysex = m.size() >= 7 && m[0] == 0xF0 && m[1] == 0x7D && (m[4] == 0x01 || m[4] == 0x02 || m[4] == 0x06 || m[4] == 0x07 || m[4] == 0x0C || m[4] == 0x0D || m[4] == 0x0E);
+        // Meters: the latest value is kept (not shown), and the meters are drawn when the freeze ends (26.12.2026:
+        // a strip's meter stayed up, also on the next bank: its fall to zero came during a jump and was dropped, and
+        // Cubase, which sends a meter only when it changes, never sent it again).
+        if (st == 0xB0 && m.size() >= 3 && m[1] >= kCcMeter && m[1] < kCcMeter + 2 * kStrips) {
+            const bool right = m[1] >= kCcMeter + kStrips;
+            const int s = m[1] - kCcMeter - (right ? kStrips : 0);
+            const uint8_t b = uint8_t((m[2] * 31 + 63) / 127);
+            if (right) { g_rightSeen[s] = true; g_meterLevels[size_t(s * 2 + 1)] = b; }
+            else { g_meterLevels[size_t(s * 2)] = b; if (!g_rightSeen[s]) g_meterLevels[size_t(s * 2 + 1)] = b; }
+            return;
+        }
         if (stripSysex || st == 0xE0 || st == 0x90 || st == 0x80 || st == 0xA0 || st == 0xB0) return;
     }
     const uint8_t status = m[0] & 0xF0;
@@ -1867,6 +1878,13 @@ void replayUf8Cache()
     { std::lock_guard<std::mutex> lk(g_uf8CacheMx); cache = g_uf8Cache; }
     for (auto& kv : cache) { auto msg = kv.second; onMidiIn(msg); }
     paintStripNumbers(true);
+    // The meters as last reported (Cubase sends a meter only when it changes; values kept during a freeze), drawn once.
+    for (int s = 0; s < kStrips; ++s) if (g_stripEmpty[s]) g_meterLevels[size_t(s * 2)] = g_meterLevels[size_t(s * 2 + 1)] = 0;
+    g_meterShown = g_meterLevels;
+    g_meterLastPush = std::chrono::steady_clock::now();
+    auto frames = uf8::buildVuMeter(g_meterLevels);
+    g_dev.send(std::move(frames[0]));
+    g_dev.send(std::move(frames[1]));
 }
 
 } // namespace
