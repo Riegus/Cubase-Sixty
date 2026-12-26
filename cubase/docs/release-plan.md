@@ -124,7 +124,7 @@ What has to happen before Cubase-Sixty can go out as a beta, in this order. Feat
 - In `cubase` (23.12.2026): the shutdown crash fix (PR 3; first sign-out through it fine), the alive messages ("Cubase
   busy" when Cubase stops running the scripts), Cubase 16 ("Cubase 16.exe"), No Project blanking every view (the
   UF1's METER, PLUGIN, SENDS and preset browser, the UC1's readouts, the UF8's lists), Sleep when idle
-  not woken by a UC1 knob that twitches.
+  not woken by a UC1 knob that twitches, UF8 meters no longer stuck after a bank jump.
 - Still to do: an SSL plug-in added to the selected track is not picked up until another track is selected (to measure
   with the script log on).
 - Waits for Tobias Erichsen's answer (asked 23.12.2026): his virtualMIDI SDK page asks for clearance before software
