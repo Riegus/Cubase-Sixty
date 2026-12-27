@@ -1050,8 +1050,22 @@ bool presetsKnob(uint8_t id, int delta)
 }
 
 
+// When the UC1 last connected (ms): its knobs and keys are dropped while the link is failing and for 2 s after a
+// connect (27.12.2026: it dropped off USB with the UF1, whose last input moved Cubase's play cursor).
+std::atomic<long long> g_connectedAt{0};
+long long msNow() { return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+bool inputDropped(const char* what, int id, int value)
+{
+    const bool failing = g_dev.needsReopen();
+    const bool justConnected = msNow() - g_connectedAt < 2000;
+    if (!failing && !justConnected) return false;
+    std::printf("UC1 input dropped (%s): %s 0x%02X %+d\n", failing ? "the link is failing" : "just connected", what, id, value);
+    return true;
+}
+
 void onKnob(const ::uc1::KnobEvent& ev)
 {
+    if (inputDropped("knob", ev.id, ev.delta)) return;
     if (g_trace) std::printf("[UC1] knob 0x%02X %+d\n", ev.id, ev.delta);
     // 25.12.2026: Geir's UC1 woke the sleeping surfaces or reset the countdown every few minutes with nobody at it:
     // the HMF GAIN knob (0x04) gave a lone -1 now and then (an encoder that twitches). After a minute without input,
@@ -1095,6 +1109,7 @@ void onKnob(const ::uc1::KnobEvent& ev)
 void onButton(const ::uc1::ButtonEvent& ev)
 {
     if (g_trace) std::printf("[UC1] button 0x%02X %s\n", ev.id, ev.pressed ? "pressed" : "released");
+    if (inputDropped("key", ev.id, ev.pressed ? 1 : 0)) return;
     if (sleep::key(2, ev.id, ev.pressed, "UC1 key")) return;   // Sleep when idle: the press that wakes, and its release
     namespace B = ::uc1::button;
     if (presetsButton(ev.id, ev.pressed)) return;
@@ -1350,6 +1365,7 @@ bool uc1Connect(bool quiet)
     { std::lock_guard<std::mutex> lk(g_ringMx); g_ringShown.clear(); }
     if (!openDevice(quiet)) return false;
     std::printf("UC1 connected (serial %s).\n", g_dev.serial().c_str());
+    g_connectedAt = msNow();
     startSslCore();
     std::map<int, std::vector<unsigned char>> cache;
     { std::lock_guard<std::mutex> lk(g_stateMx); cache = g_cache; }

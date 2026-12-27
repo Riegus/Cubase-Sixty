@@ -124,6 +124,13 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
 
 ## UF1
 
+- **Fixed, being watched (27.12.2026): Cubase's play cursor jumped back a few seconds when the UF1 dropped off USB.**
+  During playback the UF1 and UC1 vanished together (Windows: their hub, VID_0424 PID_2422, "surprise removed", 6
+  devices) and came back 5 s later; the bridge's last input from the UF1 was an encoder event, and the cursor jumped
+  back as a jog step does. The UF1's and UC1's input is now dropped while the link is failing and for 2 s after a
+  connect, and logged ("UF1 input dropped"). The hub itself is the cause of the drop: power or cable Tested by pulling the hub's
+  cable during playback: as the link failed the UF1 sent five PLAY button events within 0.1 s (kind 4, id 0x3D), all
+  dropped; playback went on, the three controllers came back by themselves.
 - **Fixed (26.12.2026, tested): "Waiting" at start showed the full channel view around it.** A bridge started with
   Cubase closed (after an install, or at login before Cubase) wrote only the name, so BYPASS, the model (CUBASE), the
   marker soft keys, JOG and FINE stayed. The start-up and idle texts now put the UF1 in its no-project state.

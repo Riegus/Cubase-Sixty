@@ -499,9 +499,19 @@ void motorTo(uint16_t v14) { motorPos(uf1m::midi14ToPos15(v14)); }
 // V-pot's parameter).
 void motorToVolume(uint16_t v14) { motorPos(g_flip ? uf1m::midi14ToPos15(v14) : dbToUf1(levelDbOf(v14))); }
 
+// When the UF1 last connected (ms). Its input is dropped while the link is failing and for 2 s after a connect
+// (27.12.2026: the UF1 and UC1 dropped off USB when their hub vanished, and the last thing from the UF1 was an
+// encoder event; Cubase's play cursor jumped back a few seconds during playback, as a jog step does).
+std::atomic<long long> g_connectedAt{0};
+
 void onUf1Event(const ::uf1::InputEvent& ev)
 {
     using K = ::uf1::InputKind;
+    if (ev.kind != K::FaderPosition && (g_dev.needsReopen() || nowMs() - g_connectedAt < 2000)) {
+        std::printf("UF1 input dropped (%s): kind=%d id=0x%02X pressed=%d delta=%d\n",
+                    g_dev.needsReopen() ? "the link is failing" : "just connected", int(ev.kind), ev.id, int(ev.pressed), ev.delta);
+        return;
+    }
     if (g_trace && ev.kind != K::FaderPosition)
         std::printf("%lld [UF1 event] kind=%d id=0x%02X pressed=%d delta=%d\n", nowMs() % 100000, int(ev.kind), ev.id, int(ev.pressed), ev.delta);
     // Sleep when idle: every hand counts as activity; the touch, turn or press that wakes the surfaces is dropped.
@@ -2587,6 +2597,7 @@ bool uf1Connect(bool quiet)
     paintSendCells(true);
     startIdleCycle();
     std::printf("UF1 connected (serial %s).\n", g_dev.serial().c_str());
+    g_connectedAt = nowMs();
     return true;
 }
 
