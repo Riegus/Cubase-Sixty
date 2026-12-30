@@ -664,6 +664,7 @@ starting the other).
 |--------------|-----------|
 | The controllers stay dark, the icon is yellow or green | The USB driver: tray menu **SSL controllers > Use them with Cubase-Sixty again** (or Install the USB driver only), with the controllers plugged in, then replug them. Is SSL 360 running? Quit it. |
 | SSL 360 sees the controllers but Cubase does nothing | See [Going back to SSL 360](#going-back-to-ssl-360): Cubase's Mackie Control device must be on SSL V-MIDI Port 1, and Cubase-Sixty must not be running. |
+| "No Project" although a project is open, after Cubase asked about missing audio or MIDI connections when the project opened | Cubase started without part of its setup (seen with the audio driver unmapped) and did not activate the CubaseSixty devices: *Studio > MIDI Remote Manager* lists them as inactive. Fix the connections Cubase asked about, then restart Cubase. |
 | "Waiting for Cubase" although a project is open | Restart Cubase with Cubase-Sixty running. In *Studio > MIDI Remote Manager* the four CubaseSixty devices should be listed and active. |
 | "Cubase-Sixty cannot run: it could not make its MIDI ports" | The message says why (another copy running, ports of the same names in loopMIDI, or the virtual MIDI driver missing or broken); it is also in tray.log (Open logs folder). |
 | Red icon | Right-click > **Start bridge**. If it will not stay up: the virtual MIDI driver may be missing (install loopMIDI), or ports with the names `Cubase-Sixty ...` exist in loopMIDI (delete them there). |

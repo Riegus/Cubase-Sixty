@@ -53,6 +53,12 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
 
 ## All surfaces
 
+- **Not ours (30.12.2026): the CubaseSixty devices inactive after a Cubase start with its audio driver unmapped.** Cubase
+  16 asked about unmapped connections when the project opened (the ASIO driver had to be chosen again); the four
+  scripts had loaded (Script Console: "script loaded", no errors) but were never activated, MIDI Remote Manager showed
+  them inactive, and the surfaces stayed on "No Project". The bridge and its ports were fine (Cubase's own MIDI reached
+  it). A Cubase restart fixed it. In the guide's "When something is wrong". Idea: the bridge could see from Cubase's
+  window title ("Cubase Pro Project - <name>") that a project is open while the scripts say none, and say so.
 - **Fixed (23.12.2026, tested): with Cubase 16 the UF1 and UC1 said "No Project" with a project open.** Cubase 16's
   program is "Cubase 16.exe" (Cubase 15: "Cubase15.exe"); the bridge's check for a running Cubase (Cubase.exe or
   Cubase<digits>.exe) did not find it, so 0.4 s after a project opened it took Cubase for gone ("no project (Cubase is
