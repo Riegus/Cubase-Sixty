@@ -1658,9 +1658,6 @@ void paintEq(bool force)
 // Screen text zone: 0x00, then the text (the UF1 reads one byte per glyph, so ASCII only here).
 void screenText(uint16_t addr, const std::string& text)
 {
-    // 31.12.2026: "for Cubase" did not show under Waiting at start; every value line write without a project is logged.
-    if (addr == ::uf1::scr::kValueLine && g_noProject)
-        std::printf("UF1 value line (no project): \"%s\"\n", text.c_str());
     std::vector<uint8_t> p;
     p.push_back(0x00);
     p.insert(p.end(), text.begin(), text.end());
@@ -1700,6 +1697,9 @@ void showHomeLocked() {
 void valueHome(const std::string& t) {
     std::lock_guard<std::mutex> lk(g_lineMx);
     g_homeText = t;
+    // No project: the bar is off (style 04), and with it off the UF1 seems to hide the line's text too (31.12.2026:
+    // "for Cubase" was sent last and did not show; it had shown while the style was 02). With a text: fill style, empty.
+    if (g_noProject && !g_tempUntil) showBarLocked(0, t.empty() ? 0x04 : 0x02);
     if (!g_tempUntil) screenText(::uf1::scr::kValueLine, t);
 }
 void barHome(uint8_t pos, uint8_t style) {
