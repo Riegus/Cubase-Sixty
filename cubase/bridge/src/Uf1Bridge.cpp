@@ -2582,11 +2582,22 @@ bool uf1Connect(bool quiet)
         auto msg = kv.second;
         onMidiIn(msg);
     }
-    if (!fromCubase) {
-        // Nothing from Cubase yet (the bridge has just started; Cubase connects to new ports after a while): the
-        // no-project state with "Waiting" (26.12.2026: the name alone left the full channel view around it).
-        uf1NoProject("Waiting");
-        valueHome("for Cubase");
+    if (!fromCubase || g_noProject) {
+        // Nothing from Cubase yet (the bridge has just started; Cubase connects to new ports after a while), or no
+        // project: the no-project state with its text (26.12.2026: the name alone left the full channel view around
+        // it; 31.12.2026: a UF1 opened twice at start, as it did not answer the first wake, had its own "Waiting" in
+        // the cache, counted that as Cubase's, and kept BYPASS and the open's "READY").
+        std::string label = "Waiting";
+        if (fromCubase) {
+            std::lock_guard<std::mutex> lk(g_cacheMx);
+            auto it = g_cache.find(0x101);
+            if (it != g_cache.end() && it->second.size() > 7) {
+                std::string t(it->second.begin() + 6, it->second.end() - 1);
+                if (t == "No Proj." || t == "Waiting" || t == "Off") label = t;
+            }
+        }
+        uf1NoProject(label.c_str());
+        valueHome(label == "Waiting" ? "for Cubase" : "");
     }
     setLed(uf1m::Led{0x0A, 0xFFFFFF}, g_sends58);
     setLed(uf1m::Led{0x21, 0xFFFFFF}, g_master);

@@ -1360,6 +1360,8 @@ void uf8IdleText(int kind)
     static const char* const t[5][3] = {{"", "", ""}, {"No", "Project", ""}, {"Waiting", "for", "Cubase"}, {"Bridge", "off", ""},
                                         {"Cubase", "busy", ""}};
     if (kind < 0 || kind > 4) return;
+    // No Project / Waiting / Bridge off: in the no-project state (its labels, "dB" and keys blank; 31.12.2026).
+    if (kind >= 1 && kind <= 3 && !g_noProject && g_uf8Running) uf8NoProject();
     for (int s = 0; s < 3; ++s) g_dev.send(uf8::buildStripTextUpper(uint8_t(s), t[kind][s]));
 }
 // Cubase stopped running the scripts (cs::alive, 6.12.2026): strips 1-3 say "Cubase busy" in place of the names
@@ -2036,7 +2038,11 @@ bool uf8Connect(bool quiet)
     uf8ApplyBrightness();
     replayUf8Cache();
     if (!g_cubaseSpoke) {
-        // Nothing from Cubase yet (the bridge has just started; Cubase connects to new ports after a while).
+        // Nothing from Cubase yet (the bridge has just started; Cubase connects to new ports after a while): the
+        // no-project state first (31.12.2026: the soft key labels and "dB" stayed around "Waiting for Cubase"). A
+        // bridge restart with a project open still comes back: the scripts send their state again and their 7C 01
+        // last, which ends the state.
+        uf8NoProject();
         const char* words[] = {"Waiting", "for", "Cubase"};
         for (int s = 0; s < 3; ++s) {
             std::vector<unsigned char> name{0xF0, 0x7D, 0x52, 0x36, 0x01, uint8_t(s)};
