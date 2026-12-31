@@ -1658,6 +1658,9 @@ void paintEq(bool force)
 // Screen text zone: 0x00, then the text (the UF1 reads one byte per glyph, so ASCII only here).
 void screenText(uint16_t addr, const std::string& text)
 {
+    // 31.12.2026: "for Cubase" did not show under Waiting at start; every value line write without a project is logged.
+    if (addr == ::uf1::scr::kValueLine && g_noProject)
+        std::printf("UF1 value line (no project): \"%s\"\n", text.c_str());
     std::vector<uint8_t> p;
     p.push_back(0x00);
     p.insert(p.end(), text.begin(), text.end());

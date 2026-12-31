@@ -1334,6 +1334,7 @@ void uf8NoProject()
         g_panLine[s].clear();
         { std::lock_guard<std::mutex> lk(g_sendDestMx); g_panText[size_t(s)].clear(); }
         g_dev.send(uf8::buildValueLine(uint8_t(s), ""));
+        g_dev.send(uf8::buildFaderDbReadout(uint8_t(s), "", ""));   // the level field and its "dB" blank (31.12.2026)
     }
     for (int n : notes) { std::vector<unsigned char> off{0x80, uint8_t(n), 0}; onMidiIn(off); }
     if (first) { std::lock_guard<std::mutex> lk(g_uf8CacheMx); g_npBlanked = g_uf8Cache; }
@@ -1519,8 +1520,9 @@ void onMidiIn(std::vector<unsigned char>& msg)
             t = cs::fitName(t, int(uf8::kUf8ScribbleChars));   // abbreviated or cut (Settings: Long track names)
             g_dev.send(uf8::buildStripTextUpper(uint8_t(n->strip), t));
             g_rightSeen[n->strip] = false;   // another track: mono until it sends a right side
-            if (!t.empty() && g_stripEmpty[n->strip]) {
-                // A track is back on this strip. Cubase only sends the level when it differs from what the
+            if (!t.empty() && g_stripEmpty[n->strip] && !g_ownText) {
+                // A track is back on this strip (not our own idle text: 31.12.2026, "Waiting for Cubase" brought back
+                // a stale level's "dB" on strips 1-3). Cubase only sends the level when it differs from what the
                 // strip showed before it went empty, so show the last level we had.
                 g_stripEmpty[n->strip] = false;
                 const std::string& v = g_dbText[n->strip];
