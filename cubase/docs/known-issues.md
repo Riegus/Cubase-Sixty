@@ -130,6 +130,12 @@ Bugs seen in testing and noted for later. Each entry: what happens, where, and w
 
 ## UF1
 
+- **Fixed (31.12.2026, tested): leftovers around "Waiting for Cubase" when the PC and the controllers were just
+  started.** The UF8 showed the soft key labels and "dB" (its start wrote only the names, and its own idle text was
+  taken for a track back on an empty strip); the UF1 showed BYPASS and "READY" when it was opened twice (it did not
+  answer the first wake; its own "Waiting" in the cache was taken for Cubase's). Both now enter the no-project state on
+  every connect. "for Cubase" then did not show on the UF1, though it was sent last: **bar style 04 (off) at 0x000d
+  hides the value line's text (0x000e) as well as the bar.** With an idle text the style is now 02 (fill) at 0.
 - **Fixed, being watched (27.12.2026): Cubase's play cursor jumped back a few seconds when the UF1 dropped off USB.**
   During playback the UF1 and UC1 vanished together (Windows: their hub, VID_0424 PID_2422, "surprise removed", 6
   devices) and came back 5 s later; the bridge's last input from the UF1 was an encoder event, and the cursor jumped

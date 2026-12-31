@@ -1697,6 +1697,9 @@ void showHomeLocked() {
 void valueHome(const std::string& t) {
     std::lock_guard<std::mutex> lk(g_lineMx);
     g_homeText = t;
+    // No project: the bar is off (style 04), and with it off the UF1 seems to hide the line's text too (31.12.2026:
+    // "for Cubase" was sent last and did not show; it had shown while the style was 02). With a text: fill style, empty.
+    if (g_noProject && !g_tempUntil) showBarLocked(0, t.empty() ? 0x04 : 0x02);
     if (!g_tempUntil) screenText(::uf1::scr::kValueLine, t);
 }
 void barHome(uint8_t pos, uint8_t style) {
@@ -1781,6 +1784,7 @@ void uf1NoProject(const char* label = "No Proj.")
     std::vector<unsigned char> time{0xF0, 0x7D, 0x52, 0x36, 0x0D, ' ', 0xF7};
     onMidiIn(time);
     if (first) { std::lock_guard<std::mutex> lk(g_cacheMx); g_npBlanked = g_cache; }
+    { std::lock_guard<std::mutex> lk(g_lineMx); g_tempUntil = 0; }   // a temporary line (a send, pan) goes too
     valueHome("");
     // The fader to 0 dB (as the UF8's; 13.11.2026, they used to stay where they were). Not into the cache: what
     // Cubase sent before the close goes back when the project opens.
@@ -2574,6 +2578,9 @@ bool uf1Connect(bool quiet)
     std::map<int, std::vector<unsigned char>> cache;
     { std::lock_guard<std::mutex> lk(g_cacheMx); cache = g_cache; }
     bool fromCubase = false;
+    std::string idleLine;   // the value line in the no-project state, written last (31.12.2026: written before the
+                            // rest of the connect, "for Cubase" did not show)
+    bool idle = false;
     for (auto& kv : cache) {
         // State only: not the driver state, log lines, a send's temporary line or requests (as in the reopen).
         const int k = kv.first;
@@ -2582,11 +2589,23 @@ bool uf1Connect(bool quiet)
         auto msg = kv.second;
         onMidiIn(msg);
     }
-    if (!fromCubase) {
-        // Nothing from Cubase yet (the bridge has just started; Cubase connects to new ports after a while): the
-        // no-project state with "Waiting" (26.12.2026: the name alone left the full channel view around it).
-        uf1NoProject("Waiting");
-        valueHome("for Cubase");
+    if (!fromCubase || g_noProject) {
+        idle = true;
+        // Nothing from Cubase yet (the bridge has just started; Cubase connects to new ports after a while), or no
+        // project: the no-project state with its text (26.12.2026: the name alone left the full channel view around
+        // it; 31.12.2026: a UF1 opened twice at start, as it did not answer the first wake, had its own "Waiting" in
+        // the cache, counted that as Cubase's, and kept BYPASS and the open's "READY").
+        std::string label = "Waiting";
+        if (fromCubase) {
+            std::lock_guard<std::mutex> lk(g_cacheMx);
+            auto it = g_cache.find(0x101);
+            if (it != g_cache.end() && it->second.size() > 7) {
+                std::string t(it->second.begin() + 6, it->second.end() - 1);
+                if (t == "No Proj." || t == "Waiting" || t == "Off") label = t;
+            }
+        }
+        uf1NoProject(label.c_str());
+        idleLine = label == "Waiting" ? "for Cubase" : "";
     }
     setLed(uf1m::Led{0x0A, 0xFFFFFF}, g_sends58);
     setLed(uf1m::Led{0x21, 0xFFFFFF}, g_master);
@@ -2596,6 +2615,10 @@ bool uf1Connect(bool quiet)
     paintSoftKeys();
     paintSendCells(true);
     startIdleCycle();
+    if (idle) {
+        { std::lock_guard<std::mutex> lk(g_lineMx); g_tempUntil = 0; }   // no temporary line without a project
+        valueHome(idleLine);
+    }
     std::printf("UF1 connected (serial %s).\n", g_dev.serial().c_str());
     g_connectedAt = nowMs();
     return true;
